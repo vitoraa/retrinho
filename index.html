@@ -62,9 +62,9 @@ body{background:#F6F3EE;color:var(--ink);font:16px/1.5 Archivo,Helvetica,Arial,s
   body{background:#F6F3EE;color:#22183A}
   #app{box-shadow:0 1px 0 #E4DED4,0 30px 80px -34px #22183A55}
   .side{--ink:#22183A;--soft:#5E5A66;--card:#FFFFFF;--line:#E4DED4;color:var(--ink)}
-  .side a{color:#6B3FD9}
-  .how li::before{color:#8A4DFF}
-  .box .lock{color:#8A4DFF}
+  .side a{color:#1E1A4D;text-decoration-color:#D9503A;text-underline-offset:3px}
+  .how li::before{color:#D9503A}
+  .box .lock{color:#D9503A}
   .qr img{background:#fff;box-shadow:inset 0 0 0 1.5px #E4DED4}
 }
 .demos button{padding:0 10px;font-size:16px}
@@ -218,27 +218,44 @@ body:has(#s-cover.on) #app{background:transparent}
   body:not(:has(#s-cover.on)) .side{display:none}
   body:not(:has(#s-cover.on)){grid-template-columns:440px}
   .side{max-width:520px}
-  .privline{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--soft);margin:22px 0 0}.privline .lock{flex:none;width:18px;height:18px;color:#8A4DFF}
+  .privline{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--soft);margin:22px 0 0}.privline .lock{flex:none;width:18px;height:18px;color:#D9503A}
   .sidego{display:flex;gap:12px;align-items:center;margin-top:30px;flex-wrap:wrap}
-  .sidego button{background:linear-gradient(90deg,#FF3D7F,#8A4DFF);color:#fff;box-shadow:0 10px 28px -12px #FF3D7F;padding:0 32px}
+  .sidego button{background:#1E1A4D;color:#FFF4E4;box-shadow:0 12px 26px -16px #1E1A4D;padding:0 32px}
   .sidego button.ghost{background:#fff;color:#22183A;box-shadow:inset 0 0 0 1.5px #E4DED4;padding:0 20px}
   .sidego small{color:var(--soft);font-size:14px;flex-basis:100%}
   .qrline{display:flex;gap:14px;align-items:center;margin-top:34px;font-size:14px;color:var(--soft)}.qrline img{width:64px;height:64px;border-radius:8px;background:#fff;padding:4px}
 }
-#s-cover a{color:#6B3FD9}
-#s-cover a:focus-visible,#s-cover button:focus-visible{outline-color:#6B3FD9}
-#s-cover button:not(.ghost){background:linear-gradient(90deg,#FF3D7F,#8A4DFF);color:#fff;box-shadow:0 10px 28px -12px #FF3D7F}
+#s-cover a{color:#1E1A4D;text-decoration-color:#D9503A;text-underline-offset:3px}
+#s-cover a:focus-visible,#s-cover button:focus-visible{outline-color:#D9503A}
+#s-cover button:not(.ghost){background:#1E1A4D;color:#FFF4E4;box-shadow:0 12px 26px -16px #1E1A4D}
 #s-cover button.ghost{background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
-#s-cover .priv{border:1.5px solid var(--line)}#s-cover .priv .lock{color:#8A4DFF}
-#s-cover h1 em{font-style:normal;background:linear-gradient(90deg,#FF3D7F,#8A4DFF,#2E6BFF);-webkit-background-clip:text;background-clip:text;color:transparent}
+#s-cover .priv{border:1.5px solid var(--line)}#s-cover .priv .lock{color:#D9503A}
+#s-cover h1 em,.side h1 em{font-style:normal;color:#D9503A}
 
+
+/* cover B: example cards */
+.fan{pointer-events:none}
+.fan img{position:absolute;left:50%;top:0;height:100%;aspect-ratio:9/16;border-radius:10px;background:#fff;
+  box-shadow:0 22px 44px -20px #22183A99,0 2px 6px #22183A1f;
+  transform:translateX(-50%) translateX(calc(var(--i) * var(--k, 44%))) translateY(calc(var(--a) * 3%)) rotate(calc(var(--i) * 6deg));
+  animation:exfloat 7s ease-in-out infinite;animation-delay:calc(var(--i) * -1.3s)}
+@keyframes exfloat{50%{translate:0 -7px}}
+@media (prefers-reduced-motion:reduce){.fan img{animation:none}}
+.bgspace{position:relative}
+.fan-in{position:absolute;inset:4px 0 26px}
+#s-cover>h1,#s-cover>.sub,#s-cover>.priv{position:relative;z-index:1}
+.fan-wide{display:none}
+@media(min-width:1000px){
+  .fan-in{display:none}
+  html.capa-cards body:has(#s-cover.on) .fan-wide{display:block;position:fixed;z-index:0;left:50%;right:4%;top:50%;height:min(54vh,500px);transform:translateY(-50%);--k:50%}
+}
 </style>
 </head>
 <body>
 <canvas id="bg" aria-hidden="true"></canvas>
 <aside class="side" aria-label="Sobre o Retrinho">
   <span class="logo" aria-label="retrinho">retrinh<svg viewBox="-12 -15 24 30" aria-hidden="true"><circle cx="0" cy="7" r="6.5" fill="none" stroke="currentColor" stroke-width="3.2"/><ellipse cx="0" cy="-1" rx="11" ry="7.5" fill="#F07A5A"/><ellipse cx="0" cy="-9" rx="4.5" ry="5" fill="#F07A5A"/></svg></span>
-  <h1>A retro do ano do seu filho, em números que ninguém te contou.</h1>
+  <h1>A retro do ano do seu filho, em <em>números que ninguém te contou.</em></h1>
   <p class="lead">Litros de leite, quilômetros ninando, noites em claro: tudo em cards e vídeos prontos pros stories.</p>
   <ol class="how">
     <li>Conte sobre o bebê e a rotina de vocês</li>
@@ -458,6 +475,6 @@ body:has(#s-cover.on) #app{background:transparent}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script type="module" src="js/app.js?v=14"></script>
+<script type="module" src="js/app.js?v=15"></script>
 </body>
 </html>

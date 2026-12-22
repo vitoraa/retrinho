@@ -1,12 +1,12 @@
-import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=14';
-import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, compact, fmt, PALETTE } from './cards.js?v=14';
-import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=14';
-import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=14';
-import { musicTrack } from './music.js?v=14';
-import { zipStore } from './zip.js?v=14';
-import { SITE } from './caderneta.js?v=14';
-import { track } from './track.js?v=14';
-import { startBackground } from './capa.js?v=14';
+import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=15';
+import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, compact, fmt, PALETTE } from './cards.js?v=15';
+import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=15';
+import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=15';
+import { musicTrack } from './music.js?v=15';
+import { zipStore } from './zip.js?v=15';
+import { SITE } from './caderneta.js?v=15';
+import { track, CAPA } from './track.js?v=15';
+import { startBackground } from './capa.js?v=15';
 
 {
 const $ = (id) => document.getElementById(id);
@@ -96,9 +96,24 @@ function drawSteps(id) {
 
 // ---------- Page background: outlines of real scenes, flowing phase to phase ----------
 let coverOn = false;
+// Version B of the cover: a fan of example cards from a sample retro (Bia, 2 anos).
+function cardFan(cls) {
+  const d = document.createElement('div');
+  d.className = 'fan ' + cls; d.setAttribute('aria-hidden', 'true');
+  // order: back to front; the middle card sits on top
+  d.innerHTML = [[-2, 4], [2, 5], [-1, 2], [1, 3], [0, 1]]
+    .map(([i, n]) => `<img src="img/ex${n}.webp" alt="" decoding="async" style="--i:${i};--a:${Math.abs(i)}">`).join('');
+  return d;
+}
 function cover() {
   if (coverOn) return;
   coverOn = true;
+  if (CAPA === 'cards') {
+    document.documentElement.classList.add('capa-cards');
+    document.querySelector('#s-cover .bgspace').append(cardFan('fan-in'));
+    document.body.append(cardFan('fan-wide'));
+    return;
+  }
   // the dark screens cover the background everywhere but the cover, so only draw there
   startBackground($('bg'), () => $('s-cover').classList.contains('on'), $('app'));
 }

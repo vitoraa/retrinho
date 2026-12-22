@@ -1,4 +1,5 @@
-// Anonymous usage counts, sent straight to PostHog's capture API: no SDK, no cookies, no storage.
+// Anonymous usage counts, sent straight to PostHog's capture API: no SDK, no cookies.
+// The only thing stored is which cover this browser drew for the A/B test.
 // Only fixed event names and a few coarse properties (where the visit came from, the age band,
 // what was shared). Never the child's name, answers, dates, photos, or the URL hash.
 const HOST = 'https://eu.i.posthog.com';
@@ -11,6 +12,22 @@ const VIA = /^[a-z0-9_-]{1,20}$/.test(params.get('via') || '') ? params.get('via
 const DEVICE = matchMedia('(pointer: coarse)').matches ? 'celular' : 'computador';
 const off = !!window.claude || !/^https?:$/.test(location.protocol);
 
+// A/B test of the cover: 'linhas' (animated outlines) or 'cards' (example cards).
+// The draw is kept in this browser so a person sees the same cover on every visit; it says nothing about them.
+// ?capa=cards or ?capa=linhas shows one cover without changing the draw, and is counted apart ("_teste").
+export const CAPA = (() => {
+  const q = params.get('capa');
+  if (q === 'cards' || q === 'linhas') return q;
+  let v = null;
+  try { v = localStorage.getItem('retrinho_capa'); } catch {}
+  if (v !== 'cards' && v !== 'linhas') {
+    v = Math.random() < 0.5 ? 'cards' : 'linhas';
+    try { localStorage.setItem('retrinho_capa', v); } catch {}
+  }
+  return v;
+})();
+const CAPA_PROP = params.has('capa') ? `${CAPA}_teste` : CAPA;
+
 export function track(event, props = {}) {
   if (off) return;
   const body = JSON.stringify({
@@ -18,7 +35,7 @@ export function track(event, props = {}) {
     event: `retrinho_${event}`,
     distinct_id: visit,
     properties: {
-      ...props, via: VIA, device: DEVICE,
+      ...props, via: VIA, device: DEVICE, capa: CAPA_PROP,
       $current_url: location.origin + location.pathname, $host: location.host, $pathname: location.pathname,
       $process_person_profile: false, $lib: 'retrinho-web'
     }
