@@ -314,20 +314,25 @@ body:has(#s-cover.on) #app{background:transparent}
       </div>
     </div>
     <label class="f" id="bfmBox" hidden>Mamou no peito até quantos meses? (opcional)<input id="breastfedMonths" type="text" inputmode="numeric" maxlength="4" placeholder="Ex.: 8 (0 se não mamou)"></label>
-    <details class="more" id="moreBox">
-      <summary>Deixar a pulseira completa (opcional)</summary>
+    <div id="sizeBox" hidden>
+      <p style="font-weight:600;font-size:15px;margin-bottom:6px">Peso e altura (opcional)</p>
       <div class="fields">
-        <label class="f">Hora do nascimento<input id="birthTime" type="time"></label>
         <div class="row">
           <label class="f">Peso ao nascer (kg)<input id="birthKg" type="text" inputmode="decimal" maxlength="6" placeholder="Ex.: 3,3"></label>
-          <label class="f">Comprimento (cm)<input id="birthCm" type="text" inputmode="decimal" maxlength="5" placeholder="Ex.: 49,5"></label>
+          <label class="f">Altura ao nascer (cm)<input id="birthCm" type="text" inputmode="decimal" maxlength="5" placeholder="Ex.: 49,5"></label>
         </div>
-        <label class="f">Nasceu com quantas semanas?<input id="gestWeeks" type="text" inputmode="numeric" maxlength="2" placeholder="Ex.: 39"></label>
         <div class="row">
           <label class="f">Peso hoje (kg)<input id="nowKg" type="text" inputmode="decimal" maxlength="5" placeholder="Ex.: 7,2"></label>
           <label class="f">Altura hoje (cm)<input id="nowCm" type="text" inputmode="decimal" maxlength="5" placeholder="Ex.: 68"></label>
         </div>
-        <p class="note" style="margin-top:-6px">Sem o peso e a altura de hoje, a gente estima pela média da idade.</p>
+        <p class="note" style="margin-top:-6px">Se deixar em branco, esses números não aparecem nos cards.</p>
+      </div>
+    </div>
+    <details class="more" id="moreBox">
+      <summary>Hora do nascimento e mais (opcional)</summary>
+      <div class="fields">
+        <label class="f">Hora do nascimento<input id="birthTime" type="time"></label>
+        <label class="f">Nasceu com quantas semanas?<input id="gestWeeks" type="text" inputmode="numeric" maxlength="2" placeholder="Ex.: 39"></label>
         <label class="tog"><input type="checkbox" id="showFullDate"><span>Mostrar o ano de nascimento nos cards<small>Pra postar em público, a gente esconde o ano.</small></span></label>
       </div>
     </details>
@@ -475,6 +480,6 @@ body:has(#s-cover.on) #app{background:transparent}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script type="module" src="js/app.js?v=15"></script>
+<script type="module" src="js/app.js?v=16"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 // "Caderneta" cards: each card is a real object of the first year, drawn on squared paper,
 // with the baby narrating in pen. drawObjectCard(ctx, kind, t, data, photo) for t in seconds.
 import { HAND, TYPE, NUM, SANS, PAL as C, clamp, seg, outCubic, outBack, countUp, wrapText as wrap,
-  paper as paperWH, hand, label, cadHeader, cadFooter, tape, wordmark, typed, SITE } from './caderneta.js?v=15';
+  paper as paperWH, hand, label, cadHeader, cadFooter, tape, wordmark, typed, SITE } from './caderneta.js?v=16';
 
 const rr = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
 export const W = 1080, H = 1920;
@@ -15,9 +15,8 @@ const paper = (ctx, bg, line, a) => paperWH(ctx, W, H, bg, line, a);
 // Header is on the page from the first frame, so a card never opens on an empty sheet.
 const header = (ctx, d, ink, t) => cadHeader(ctx, W, d.headerText || 'Caderneta', d.page, ink, .6 + .4 * seg(t, 0, .2));
 const footer = (ctx, ink, accent, bg) => cadFooter(ctx, W, H, ink, accent, bg);
-// '' / '—' / null: not informed. The band then shows an empty form blank instead of a dash.
+// '' / '—' / null: not informed. The band leaves that field out.
 const blank = (v) => v == null || /^[\s—–-]*$/.test(String(v));
-const BLANK = '______';
 // Same rule as grammar() in cards.js: 'n' (or unknown) reads neutral, "de Lia".
 const DE = { f: 'da', m: 'do' };
 const sign = (d) => d.sign ? ` — ${d.sign}` : '';
@@ -80,17 +79,19 @@ function pulseira(ctx, t, d, photo) {
   ctx.fillStyle = '#FFFFFF'; rr(ctx, -360, -64, 720, 128, 12); ctx.fill();
   ctx.strokeStyle = 'rgba(43,29,58,.25)'; ctx.lineWidth = 2; rr(ctx, -360, -64, 720, 128, 12); ctx.stroke();
   const k = seg(t, 1.4, 2.8);
-  const field = (lab, v) => `${lab}: ${blank(v) ? BLANK : v}`;
+  const field = (lab, v) => blank(v) ? '' : `${lab}: ${v}`;
   let rn = field('RN', blank(d.sign) ? '' : d.sign.toUpperCase());
   if (rn.length > 31) rn = rn.slice(0, 30) + '…';
   // Date may come without the year ("19/11", the default) or empty; the time gets its own field so the row reads as a form.
-  const rows = [rn, `${field('NASC', d.birthDate)}${blank(d.birthTime) ? '' : '  ' + field('HORA', d.birthTime)}`, `${field('PESO', d.weight)}  ${field('EST', d.length)}`];
+  const line = (...f) => f.filter(Boolean).join('  ');
+  const rows = [rn, line(field('NASC', d.birthDate), field('HORA', d.birthTime)), line(field('PESO', d.weight), field('EST', d.length))].filter(Boolean);
+  const top = 9 - (rows.length - 1) * 19;   // keeps one, two or three lines centred on the label
   const total = rows.join('').length;
   let shown = Math.round(total * k);
   rows.forEach((r, i) => {
     const n = Math.min(r.length, shown); shown -= n;
     ctx.font = `${i ? 400 : 700} ${i ? 30 : 34}px ${TYPE}`; ctx.fillStyle = C.ink;
-    ctx.fillText(r.slice(0, n), -336, -22 + i * 38);
+    ctx.fillText(r.slice(0, n), -336, top + i * 38);
   });
   // snap button
   const snap = outBack(seg(t, 2.8, 3.1));

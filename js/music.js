@@ -50,6 +50,23 @@ function voice(ctx, out, n, at) {
   }
 }
 
+function fades(master, t0, D) {
+  master.gain.setValueAtTime(0, t0);
+  master.gain.linearRampToValueAtTime(.9, t0 + .25);
+  master.gain.setValueAtTime(.9, t0 + D - .6);
+  master.gain.linearRampToValueAtTime(0, t0 + D);
+}
+
+// Renders the whole track at once (faster than real time) into an AudioBuffer.
+export function renderMusic(opts, rate = 48000) {
+  const ctx = new OfflineAudioContext(2, Math.ceil(opts.duration * rate), rate);
+  const master = ctx.createGain(), comp = ctx.createDynamicsCompressor();
+  master.connect(comp); comp.connect(ctx.destination);
+  fades(master, 0, opts.duration);
+  for (const n of score(opts)) voice(ctx, master, n, n.t);
+  return ctx.startRendering();
+}
+
 // Plays the score into a fresh MediaStream track. start() returns the audio clock time it began at.
 export function musicTrack(ctx, opts) {
   const dest = ctx.createMediaStreamDestination();
@@ -60,10 +77,7 @@ export function musicTrack(ctx, opts) {
     track: dest.stream.getAudioTracks()[0],
     start() {
       const t0 = ctx.currentTime + .03, D = opts.duration;
-      master.gain.setValueAtTime(0, t0);
-      master.gain.linearRampToValueAtTime(.9, t0 + .25);
-      master.gain.setValueAtTime(.9, t0 + D - .6);
-      master.gain.linearRampToValueAtTime(0, t0 + D);
+      fades(master, t0, D);
       for (const n of score(opts)) voice(ctx, master, n, t0 + n.t);
       return t0;
     },

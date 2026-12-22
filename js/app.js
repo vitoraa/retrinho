@@ -1,12 +1,13 @@
-import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=15';
-import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, compact, fmt, PALETTE } from './cards.js?v=15';
-import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=15';
-import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=15';
-import { musicTrack } from './music.js?v=15';
-import { zipStore } from './zip.js?v=15';
-import { SITE } from './caderneta.js?v=15';
-import { track, CAPA } from './track.js?v=15';
-import { startBackground } from './capa.js?v=15';
+import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=16';
+import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, compact, fmt, PALETTE } from './cards.js?v=16';
+import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=16';
+import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=16';
+import { musicTrack, renderMusic } from './music.js?v=16';
+import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=16';
+import { zipStore } from './zip.js?v=16';
+import { SITE } from './caderneta.js?v=16';
+import { track, CAPA } from './track.js?v=16';
+import { startBackground } from './capa.js?v=16';
 
 {
 const $ = (id) => document.getElementById(id);
@@ -135,7 +136,7 @@ function syncBabyForm() {
 }
 function updateAge() {
   const b = state.input.birth;
-  const hideAll = () => { $('feedBox').hidden = $('bfBox').hidden = $('bfmBox').hidden = true; };
+  const hideAll = () => { $('sizeBox').hidden = $('feedBox').hidden = $('bfBox').hidden = $('bfmBox').hidden = true; };
   if (!b) { $('ageN').textContent = '–'; $('ageT').textContent = 'Escolha a data de nascimento'; hideAll(); return; }
   const d = ageDays(b);
   if (d < 0) { $('ageN').textContent = '?'; $('ageT').textContent = 'Essa data ainda não chegou'; hideAll(); return; }
@@ -143,6 +144,7 @@ function updateAge() {
   $('ageN').textContent = d < 365 ? `${d} ${d === 1 ? 'dia' : 'dias'}` : ageText(d);
   $('ageT').textContent = d < 365 ? periodTitle(Math.max(1, d)) : `${periodTitle(d)}: os últimos 12 meses`;
   const bnd = band(d);
+  $('sizeBox').hidden = false;
   $('feedBox').hidden = bnd !== 'bebe';
   $('bfBox').hidden = bnd !== '1-2a';
   // asked only to children who no longer breastfeed (2-3a: the "ainda mama" question isn't asked)
@@ -233,7 +235,7 @@ function validateBaby() {
   return bad.sort((a, b) => order.indexOf(a) - order.indexOf(b));
 }
 function focusInvalid(id) {
-  if (['birthKg', 'birthCm', 'gestWeeks', 'nowKg', 'nowCm'].includes(id)) $('moreBox').open = true;
+  if (id === 'gestWeeks') $('moreBox').open = true;
   const el = id.endsWith('Seg') ? ($(id).querySelector('input:checked') || $(id).querySelector('input')) : $(id);
   el.focus({ preventScroll: true });
   $(id).scrollIntoView({ block: 'center', behavior: reduceMotion() ? 'auto' : 'smooth' });
@@ -798,7 +800,9 @@ function videoType() {
     return [...MP4_TYPES, ...WEBM_TYPES].find(t => MediaRecorder.isTypeSupported(t)) || null;
   } catch { return null; }
 }
-const isMp4 = () => (videoType() || '').startsWith('video/mp4');
+let fastOk = false;
+fastConfig().then(c => { fastOk = !!c; });
+const isMp4 = () => fastOk || (videoType() || '').startsWith('video/mp4');
 let audioCtx = null;
 // Must run inside a tap: browsers only start audio after a user gesture.
 function wakeAudio() {
@@ -807,24 +811,30 @@ function wakeAudio() {
     if (audioCtx.state === 'suspended') audioCtx.resume();
   } catch { audioCtx = null; }
 }
-async function recordCard(i, onProgress) {
-  if (built.videos[i]) return built.videos[i];
-  const type = videoType();
-  const D = durOf(i) + .4, opts = frameOpts(i);
+const videoCanvas = () => {
   const c = document.createElement('canvas'); c.width = 720; c.height = 1280;
+  const x = c.getContext('2d'); x.setTransform(720 / 1080, 0, 0, 1280 / 1920, 0, 0);
+  return [c, x];
+};
+// Whole MP4, faster than real time, when the browser can; otherwise a real-time recording, rewritten as a plain file.
+async function makeVideo(job) {
+  if (await fastConfig()) {
+    try { return await encodeMp4({ ...job, music: await renderMusic({ ...job.score, duration: job.duration }) }); }
+    catch { /* record it instead */ }
+  }
+  return plainMp4(await recordLive(job));
+}
+async function recordLive({ canvas: c, duration: D, draw, score, onProgress }) {
+  const type = videoType();
+  if (!type) throw new Error('unsupported');
   c.style.cssText = 'position:fixed;left:-9999px;top:0;width:72px;height:128px';
   document.body.appendChild(c);
-  const ctx = c.getContext('2d');
-  ctx.setTransform(720 / 1080, 0, 0, 1280 / 1920, 0, 0);
-  drawFrame(ctx, built.cards[i], 0, built.title, opts);
+  draw(0);
   const stream = c.captureStream(30);
   let music = null;
   const audioOk = !type.includes('codecs') || /mp4a|opus/.test(type);   // a video-only codec string can't take a sound track
   if (audioCtx && audioOk) {
-    try {
-      music = musicTrack(audioCtx, { duration: D, seed: built.cards[i].id, hits: cardHits(built.cards[i], layoutFor(i)) });
-      stream.addTrack(music.track);
-    } catch { music = null; }
+    try { music = musicTrack(audioCtx, { ...score, duration: D }); stream.addTrack(music.track); } catch { music = null; }
   }
   const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 6e6, audioBitsPerSecond: 128e3 });
   const chunks = [];
@@ -835,9 +845,9 @@ async function recordCard(i, onProgress) {
   const start = performance.now();
   await new Promise(res => {
     const tick = () => {
-      const t = (performance.now() - start) / 1000;
-      drawFrame(ctx, built.cards[i], Math.min(t, D), built.title, opts);
-      onProgress(Math.min(1, t / D));
+      const t = Math.min((performance.now() - start) / 1000, D);
+      draw(t);
+      onProgress(t / D);
       if (t >= D) return res();
       requestAnimationFrame(tick);
     };
@@ -849,8 +859,16 @@ async function recordCard(i, onProgress) {
   c.remove();
   const blob = new Blob(chunks, { type: type.split(';')[0] });
   if (!blob.size) throw new Error('empty');
-  built.videos[i] = blob;
   return blob;
+}
+async function recordCard(i, onProgress) {
+  if (built.videos[i]) return built.videos[i];
+  const b = built, card = b.cards[i], opts = frameOpts(i), [canvas, ctx] = videoCanvas();
+  return b.videos[i] = await makeVideo({
+    canvas, duration: durOf(i) + .4, onProgress,
+    draw: (t) => drawFrame(ctx, card, t, b.title, opts),
+    score: { seed: card.id, hits: cardHits(card, layoutFor(i)) }
+  });
 }
 // ---------- One video with the best cards ----------
 const SEG = 4.5, FADE = .35;
@@ -872,58 +890,26 @@ function retroPicks() {
 let oneBusy = false;
 async function recordRetro(onProgress) {
   if (built.retroVideo) return built.retroVideo;
-  const type = videoType();
-  const picks = retroPicks();
-  const D = picks.length * SEG + .4;
-  const mk = () => { const c = document.createElement('canvas'); c.width = 720; c.height = 1280; const x = c.getContext('2d'); x.setTransform(720 / 1080, 0, 0, 1280 / 1920, 0, 0); return [c, x]; };
-  const [c, ctx] = mk(), [nc, nctx] = mk();
-  c.style.cssText = 'position:fixed;left:-9999px;top:0;width:72px;height:128px';
-  document.body.appendChild(c);
+  const b = built, picks = retroPicks();
+  const [canvas, ctx] = videoCanvas(), [nc, nctx] = videoCanvas();
   // each card plays its own animation a bit faster, so it reaches its final frame and holds it
   const local = (i, t) => Math.min(stillOf(i), Math.max(0, t) * stillOf(i) / (SEG - .8));
-  const drawAt = (x, j, t) => drawFrame(x, built.cards[picks[j]], local(picks[j], t), built.title, frameOpts(picks[j]));
-  drawAt(ctx, 0, 0);
-  const stream = c.captureStream(30);
-  let music = null;
-  const audioOk = !type.includes('codecs') || /mp4a|opus/.test(type);
-  if (audioCtx && audioOk) {
-    try {
-      // one continuous track for the whole video, a chime on each new card
-      music = musicTrack(audioCtx, { duration: D, seed: 'retro-' + built.title, hits: picks.slice(1).map((_, j) => (j + 1) * SEG) });
-      stream.addTrack(music.track);
-    } catch { music = null; }
-  }
-  const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 6e6, audioBitsPerSecond: 128e3 });
-  const chunks = [];
-  rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-  const stopped = new Promise(r => { rec.onstop = r; });
-  rec.start(250);
-  music?.start();
-  const start = performance.now();
-  await new Promise(res => {
-    const tick = () => {
-      const t = Math.min((performance.now() - start) / 1000, D);
+  const drawAt = (x, j, t) => { x.save(); drawFrame(x, b.cards[picks[j]], local(picks[j], t), b.title, frameOpts(picks[j])); x.restore(); };
+  let nextReady = -1;
+  return b.retroVideo = await makeVideo({
+    canvas, duration: picks.length * SEG + .4, onProgress,
+    draw: (t) => {
       const j = Math.min(picks.length - 1, Math.floor(t / SEG)), lt = t - j * SEG;
-      ctx.save(); ctx.globalAlpha = 1; drawAt(ctx, j, lt); ctx.restore();
+      drawAt(ctx, j, lt);
       const fadeIn = lt - (SEG - FADE);
       if (j < picks.length - 1 && fadeIn > 0) {
-        nctx.save(); drawAt(nctx, j + 1, 0); nctx.restore();
+        if (nextReady !== j + 1) { drawAt(nctx, j + 1, 0); nextReady = j + 1; }
         ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = Math.min(1, fadeIn / FADE); ctx.drawImage(nc, 0, 0); ctx.restore();
       }
-      onProgress(t / D);
-      if (t >= D) return res();
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
+    },
+    // one continuous track for the whole video, a chime on each new card
+    score: { seed: 'retro-' + b.title, hits: picks.slice(1).map((_, j) => (j + 1) * SEG) }
   });
-  rec.stop(); await stopped;
-  music?.stop();
-  stream.getTracks().forEach(t => t.stop());
-  c.remove();
-  const blob = new Blob(chunks, { type: type.split(';')[0] });
-  if (!blob.size) throw new Error('empty');
-  built.retroVideo = blob;
-  return blob;
 }
 $('oneVid').onclick = async () => {
   if (oneBusy) return;
@@ -932,7 +918,7 @@ $('oneVid').onclick = async () => {
   warnInApp();
   oneBusy = true; $('oneVid').disabled = true;
   try {
-    await recordRetro((k) => { $('oneVid').textContent = `Gravando o vídeo da retro… ${Math.round(k * 100)}%`; });
+    await recordRetro((k) => { $('oneVid').textContent = `Montando o vídeo da retro… ${Math.round(k * 100)}%`; });
     $('oneVid').textContent = 'Ver o vídeo da retro';
     openSheet(RETRO);
   } catch {
@@ -995,7 +981,7 @@ function openBulk() {
   $('bulkImg').disabled = $('bulkVid').disabled = false;
   $('bulkGo').hidden = true;
   $('bulkHint').textContent = format === 'story'
-    ? 'As imagens saem na hora. Os vídeos são gravados um por um, com música: deixe esta tela aberta.'
+    ? 'As imagens saem na hora. Os vídeos são montados um por um, com música: deixe esta tela aberta.'
     : 'Formato Feed: só imagens. Pra vídeos, troque para Stories.';
   openDlg('bulkSheet', 'bulkClose');
 }
@@ -1022,7 +1008,7 @@ $('bulkVid').onclick = async () => {
   const n = built.cards.length, files = [];
   try {
     for (let i = 0; i < n; i++) {
-      const b = await recordCard(i, (k) => { $('bulkHint').textContent = `Gravando vídeo ${i + 1} de ${n}… ${Math.round(k * 100)}%`; });
+      const b = await recordCard(i, (k) => { $('bulkHint').textContent = `Montando vídeo ${i + 1} de ${n}… ${Math.round(k * 100)}%`; });
       files.push(new File([b], `${baseName(i)}.${videoExt(b)}`, { type: b.type }));
     }
     files.push(new File([built.blobs.story[n]], `${baseName(n)}-resumo.jpg`, { type: 'image/jpeg' }));
@@ -1150,7 +1136,7 @@ $('doVideo').onclick = async () => {
   warnInApp();
   busy = true; $('doVideo').disabled = true;
   try {
-    sheetVideo = await recordCard(sheetI, (k) => { $('doVideo').textContent = `Gravando vídeo… ${Math.round(k * 100)}%`; });
+    sheetVideo = await recordCard(sheetI, (k) => { $('doVideo').textContent = `Montando vídeo… ${Math.round(k * 100)}%`; });
     showSheetVideo();
   } catch {
     toast('Não deu pra gerar o vídeo aqui. A imagem continua disponível.');
@@ -1223,7 +1209,7 @@ $('go').onclick = () => { syncBabyForm(); show('s-baby'); snap(); };
 // the landing's buttons on wide screens do what the cover's buttons do
 for (const [a, b] of [['sideGo', 'go'], ['sideDemo', 'demo'], ['sideDemo2', 'demo2']]) $(a).onclick = () => $(b).click();
 $('demo').onclick = () => {
-  state.input = { ...freshChild(), caregiver: 'casal', name: 'Theo', birth: daysAgo(33), sex: 'm', birthKg: 3.3, birthCm: 49.5, nowKg: null, nowCm: null, gestWeeks: null,
+  state.input = { ...freshChild(), caregiver: 'casal', name: 'Theo', birth: daysAgo(33), sex: 'm', birthKg: 3.3, birthCm: 49.5, nowKg: 4.4, nowCm: null, gestWeeks: null,
     feeding: 'peito', milestones: { sorriso: 1 }, phases: {}, birthTime: '03:47', wakeTime: '03:12', ...defaultsAll(33) };
   state.touched = {};
   make();

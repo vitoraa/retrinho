@@ -1,5 +1,5 @@
-import { SITE } from './caderneta.js?v=15';
-import { pickComparison, MILESTONES, milestoneMonth, DIAPER_PRICE } from './metrics.js?v=15';
+import { SITE } from './caderneta.js?v=16';
+import { pickComparison, MILESTONES, milestoneMonth, DIAPER_PRICE } from './metrics.js?v=16';
 
 // Palette: 6 warm "nursery pop" colors (creme, manteiga, céu, lilás, coral, noite), each reused across cards.
 const C = { cream: '#FFF4E4', butter: '#FFD86B', sky: '#9FD8F5', lilac: '#C9B6FF', coral: '#F07A5A', night: '#1E1A4D' };
@@ -173,9 +173,9 @@ export function buildCards(m, input) {
   // ---- Born early: right after the opening card
   const gw = Math.round(input.gestWeeks || 0);
   if (gw > 0 && gw < 37) {
-    const early = 40 - gw, ratio = m.nowKg / m.birthKg;
+    const early = 40 - gw, ratio = input.nowKg && input.birthKg ? input.nowKg / input.birthKg : 0;
     const birthPart = input.birthKg ? `Nasceu com ${gw} semanas e ${nf(Math.round(input.birthKg * 1000))} g.` : `Nasceu com ${gw} semanas.`;
-    const nowPart = ratio >= 1.5 ? ` Hoje: ${nf(ratio, 1)}x esse peso${input.nowKg ? '' : ' (estimativa)'}.` : '';
+    const nowPart = ratio >= 1.5 ? ` Hoje: ${nf(ratio, 1)}x esse peso.` : '';
     add('preemie', {
       kicker: `${name} chegou`, big: `${early} ${early === 1 ? 'semana' : 'semanas'}`, unit: 'antes da hora',
       shock: birthPart + nowPart,
@@ -410,22 +410,22 @@ export function buildCards(m, input) {
   });
 
   // Growth: babies by weight (times the birth weight, grams a day), kids by height. Joke uses the same metric.
-  const est = (given) => given ? '' : ' (estimativa)';
-  if (baby) {
+  // Only from measurements the family gave: an average is not this child's growth.
+  if (baby && input.birthKg && input.nowKg) {
     const ratio = m.nowKg / m.birthKg, g = Math.max(0, m.gainGPerDay);
     const w18 = m.proj18WeightKg;
     const conn = `Aos 18, nesse ritmo: ${nf(w18)} kg. ${heavyCmp(w18)}.`;
     add('growth', ratio >= 1.5 ? {
-      kicker: `${name} já tem`, big: `${nf(ratio, 1)}x`, unit: `o peso ao nascer${est(input.nowKg)}`,
+      kicker: `${name} já tem`, big: `${nf(ratio, 1)}x`, unit: 'o peso ao nascer',
       shock: `De ${kg(m.birthKg)} para ${kg(m.nowKg)}.`, conn, icon: 'ruler'
     } : {
-      kicker: `${name} engorda`, big: `+${nf(g)} g`, unit: `por dia${est(input.nowKg) || ', em média'}`,
+      kicker: `${name} engorda`, big: `+${nf(g)} g`, unit: 'por dia, em média',
       shock: `Já são ${nf(Math.max(0, (m.nowKg - m.birthKg) * 1000))} g a mais.`, conn, icon: 'ruler'
     });
-  } else {
+  } else if (!baby && input.nowCm) {
     const tall = m.proj18HeightM;
     add('growth', {
-      kicker: `Em ${year}, ${name} cresceu`, big: `+${nf(Math.max(0, m.cmThisYear))} cm`, unit: `em um ano${est(input.nowCm)}`,
+      kicker: `Em ${year}, ${name} cresceu`, big: `+${nf(Math.max(0, m.cmThisYear))} cm`, unit: 'em um ano (estimativa)',
       shock: 'Adeus, roupas de janeiro.',
       conn: `Aos 18, nesse ritmo: ${nf(tall, 1)} m. ${tallCmp(tall)}.`, icon: 'ruler'
     });
