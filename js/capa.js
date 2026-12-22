@@ -1,14 +1,15 @@
 // Page background: outlines of real family scenes (traced from photos) that flow into one another.
 // Each scene has the same number of points, so point i of one scene slides to point i of the next,
 // in a wave that runs along the line. Drawn as a soft embossed line: off-white stroke + its shadow.
-import SCENES from './capa-data.js?v=12';
+import SCENES from './capa-data.js?v=13';
 
 const HOLD = 2600, MORPH = 1900, DRAW_IN = 1600, WAVE = 0.45;
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const clamp = (t) => Math.max(0, Math.min(1, t));
 
 // canvas: a fixed, full-screen canvas. active(): whether it is worth drawing now (it is visible).
-export function startBackground(canvas, active = () => true) {
+// frame: on wide screens the app is shown as a phone; the scene is placed in that phone's upper part.
+export function startBackground(canvas, active = () => true, frameEl = null) {
   const ctx = canvas.getContext('2d');
   const N = SCENES[0].p.length / 2;
   const breaks = SCENES.map((s) => { const b = new Uint8Array(N); s.b.forEach((i) => (b[i] = 1)); return b; });
@@ -34,13 +35,16 @@ export function startBackground(canvas, active = () => true) {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = innerWidth; H = innerHeight;
     canvas.width = W * dpr; canvas.height = H * dpr;
-    // phones: the scene sits in the upper part, above the text; wide screens: centred on the page
-    const side = W < 700 ? Math.min(W * 0.9, H * 0.39) : Math.min(W * 0.8, H * 0.9);
-    const top = W < 700 ? Math.max(56, H * 0.065) : (H - side) / 2;
-    box = { x: (W - side) / 2, y: top, s: side / 1000 };
+  }
+  // where the scene goes: the upper part of the screen on phones, of the phone frame on wide screens
+  function place() {
+    const r = W >= 700 && frameEl ? frameEl.getBoundingClientRect() : { left: 0, top: 0, width: W, height: H };
+    const side = W >= 1000 ? Math.min(r.width * 0.84, r.height * 0.56) : Math.min(r.width * 0.9, r.height * 0.39);
+    box = { x: r.left + (r.width - side) / 2, y: r.top + Math.max(56, r.height * 0.075), s: side / 1000 };
   }
 
   function frame(from, to, t, reveal = 1) {
+    place();
     const A = PTS[from], B = PTS[to];
     for (let i = 0; i < N; i++) {
       const p = ease(clamp((t - WAVE * (i / N)) / (1 - WAVE)));

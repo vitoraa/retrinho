@@ -210,7 +210,11 @@ body:has(#s-cover.on) #app{background:transparent}
 #bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 #app,.side{position:relative;z-index:1}
 .bgspace{flex:none;height:clamp(190px,37vh,380px)}
-@media(min-width:700px){.bgspace{display:none}#s-cover{justify-content:center}#s-cover>.top{position:absolute;top:28px;left:22px;right:22px}#s-cover .grow{display:none}#s-cover .fields{margin-top:28px!important}body:has(#s-cover.on) #app{background:#F6F3EE}}
+@media(min-width:700px){.bgspace{height:44%}}
+.wide{display:none;text-align:center;color:var(--soft);font-size:15px;margin:12px 0 0}
+@media(min-width:1000px){#s-cover h1,#s-cover>.sub,#s-cover .priv{display:none}#s-cover .bgspace{height:auto;flex:1}#s-cover .grow{display:none}#s-cover .wide{display:block}
+  .privline{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--soft);margin:0 0 18px}.privline .lock{flex:none;width:18px;height:18px;color:#8A4DFF}
+  .side .box.qr{max-width:420px;padding:12px 16px}}
 #s-cover a{color:#6B3FD9}
 #s-cover a:focus-visible,#s-cover button:focus-visible{outline-color:#6B3FD9}
 #s-cover button:not(.ghost){background:linear-gradient(90deg,#FF3D7F,#8A4DFF);color:#fff;box-shadow:0 10px 28px -12px #FF3D7F}
@@ -225,16 +229,14 @@ body:has(#s-cover.on) #app{background:transparent}
 <aside class="side" aria-label="Sobre o Retrinho">
   <span class="logo" aria-label="retrinho">retrinh<svg viewBox="-12 -15 24 30" aria-hidden="true"><circle cx="0" cy="7" r="6.5" fill="none" stroke="currentColor" stroke-width="3.2"/><ellipse cx="0" cy="-1" rx="11" ry="7.5" fill="#F07A5A"/><ellipse cx="0" cy="-9" rx="4.5" ry="5" fill="#F07A5A"/></svg></span>
   <h1>A retro do ano do seu filho, em números que ninguém te contou.</h1>
-  <p class="lead">Litros de leite, quilômetros ninando, horas acordados de madrugada. Responda umas perguntas, escolha fotos e receba cards e vídeos no estilo caderneta, prontos pros stories.</p>
+  <p class="lead">Litros de leite, quilômetros ninando, noites em claro: tudo em cards e vídeos prontos pros stories.</p>
   <ol class="how">
     <li>Conte sobre o bebê e a rotina de vocês</li>
     <li>Escolha até 6 fotos</li>
     <li>Baixe os cards e os vídeos e poste nos stories</li>
   </ol>
-  <div class="boxes">
-    <div class="box"><svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><div><b>Suas respostas e fotos não são enviadas</b><p>Ficam só neste aparelho. A gente só conta visitas, sem saber quem é. Pode testar: depois que a página abrir, ligue o modo avião. A retro sai do mesmo jeito.<br><a href="privacidade.html" target="_blank" rel="noopener">Como cuidamos da privacidade</a></p></div></div>
-    <div class="box qr"><img src="qr.svg" alt="QR code para abrir o Retrinho no celular"><div><b>Vai postar nos stories?</b><p>Aponte a câmera do celular e faça por lá.</p><code>vitoraa.github.io/retrinho</code></div></div>
-  </div>
+  <p class="privline"><svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span>Suas fotos e respostas não saem do seu aparelho. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></span></p>
+  <div class="box qr"><img src="qr.svg" alt="QR code para abrir o Retrinho no celular"><div><b>Vai postar nos stories?</b><p>Aponte a câmera e faça pelo celular.</p></div></div>
 </aside>
 <div id="app">
 
@@ -250,6 +252,7 @@ body:has(#s-cover.on) #app{background:transparent}
     <button id="go">Fazer a retro do meu filho</button>
     <div class="row demos"><button id="demo" class="ghost">Exemplo: 1 mês</button><button id="demo2" class="ghost">Exemplo: 2 anos</button></div>
   </div>
+  <p class="wide">Leva 2 minutos. Sem cadastro.</p>
 </section>
 
 <section id="s-baby">
@@ -445,6 +448,6 @@ body:has(#s-cover.on) #app{background:transparent}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script type="module" src="js/app.js?v=12"></script>
+<script type="module" src="js/app.js?v=13"></script>
 </body>
 </html>

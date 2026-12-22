@@ -1,12 +1,12 @@
-import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=12';
-import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, compact, fmt, PALETTE } from './cards.js?v=12';
-import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=12';
-import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=12';
-import { musicTrack } from './music.js?v=12';
-import { zipStore } from './zip.js?v=12';
-import { SITE } from './caderneta.js?v=12';
-import { track } from './track.js?v=12';
-import { startBackground } from './capa.js?v=12';
+import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=13';
+import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, compact, fmt, PALETTE } from './cards.js?v=13';
+import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=13';
+import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=13';
+import { musicTrack } from './music.js?v=13';
+import { zipStore } from './zip.js?v=13';
+import { SITE } from './caderneta.js?v=13';
+import { track } from './track.js?v=13';
+import { startBackground } from './capa.js?v=13';
 
 {
 const $ = (id) => document.getElementById(id);
@@ -99,8 +99,8 @@ let coverOn = false;
 function cover() {
   if (coverOn) return;
   coverOn = true;
-  // on phones the dark app covers the background everywhere but the cover, so only draw there
-  startBackground($('bg'), () => innerWidth >= 700 || $('s-cover').classList.contains('on'));
+  // the dark screens cover the background everywhere but the cover, so only draw there
+  startBackground($('bg'), () => $('s-cover').classList.contains('on'), $('app'));
 }
 
 // ---------- Baby ----------
