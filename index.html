@@ -195,6 +195,31 @@ button.vid{background:var(--blue);color:#141414}
 #s-cover h1{font-size:34px}
 @media(max-height:700px){#s-cover>.sub{display:none}.fan{height:clamp(150px,26vh,330px)}}
 @media(prefers-reduced-motion:reduce){.fan img{transition:none}}
+/* cover: light paper with neon outlines that flow from one phase to the next */
+#s-cover{--bg:#FFF7EC;--ink:#22183A;--soft:#5B5176;--card:#FFFFFF;--line:#E6DCCB;--edge:#B9AFD6;--yel:#FFD86B;color:var(--ink);
+  background:radial-gradient(70% 35% at 85% 8%,#FFE1EC 0,#0000 70%),radial-gradient(60% 35% at 5% 55%,#E3ECFF 0,#0000 70%),
+  linear-gradient(#0000 31px,#22183A0d 32px) 0 0/32px 32px,linear-gradient(90deg,#0000 31px,#22183A0d 32px) 0 0/32px 32px,#FFF7EC}
+#s-cover a{color:#6B3FD9}
+#s-cover a:focus-visible,#s-cover button:focus-visible{outline-color:#6B3FD9}
+#s-cover button:not(.ghost){background:linear-gradient(90deg,#FF3D7F,#8A4DFF);color:#fff;box-shadow:0 10px 28px -12px #FF3D7F}
+#s-cover button.ghost{background:#fff}
+#s-cover .priv{border:1.5px solid var(--line)}#s-cover .priv .lock{color:#8A4DFF}
+#s-cover h1 em{font-style:normal;background:linear-gradient(90deg,#FF3D7F,#8A4DFF,#2E6BFF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stage{position:relative;flex:none;height:clamp(250px,40vh,380px);margin:6px 0 14px;border-radius:24px;background:#FFFDF8cc;border:1.5px solid #22183A14;box-shadow:0 20px 50px -30px #8A4DFF66,inset 0 0 0 8px #ffffff80;overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.stage .chip{position:absolute;top:10px;padding:5px 9px;border-radius:999px;background:#fff;font-weight:800;font-size:12px;line-height:1.3;white-space:nowrap;color:#22183A;box-shadow:0 0 0 1.5px var(--c),0 0 14px -2px var(--c);animation:chipf 6s ease-in-out infinite}
+.stage .chip span{color:var(--c)}
+@keyframes chipf{50%{transform:translateY(-4px) rotate(-1.5deg)}}
+.stage .phase{position:absolute;left:0;right:0;bottom:22px;text-align:center;font:700 clamp(24px,7.5vw,32px)/1 Caveat,cursive;color:#fff;opacity:0;transform:translateY(6px);transition:opacity .5s,transform .5s;
+  -webkit-text-stroke:.6px var(--c);text-shadow:0 0 4px var(--c),0 0 12px var(--c),0 0 24px var(--c)}
+.stage .phase.on{opacity:1;transform:none}
+.stage .phase small{display:block;margin-top:4px;font:700 11px "Courier Prime",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--c);-webkit-text-stroke:0;text-shadow:none}
+.stage .dots{position:absolute;left:0;right:0;bottom:9px;display:flex;justify-content:center;gap:6px}
+.stage .dots i{width:18px;height:3px;border-radius:3px;background:#22183A1f;transition:width .4s,background .4s}
+.stage .dots i.on{width:32px;background:var(--c)}
+@media(max-height:700px){.stage{height:clamp(210px,34vh,300px)}}
+@media(prefers-reduced-motion:reduce){.stage .chip{animation:none}.stage .phase,.stage .dots i{transition:none}}
+
 </style>
 </head>
 <body>
@@ -216,9 +241,19 @@ button.vid{background:var(--blue);color:#141414}
 
 <section id="s-cover" class="on">
   <div class="top"><span class="logo" aria-label="retrinho">retrinh<svg viewBox="-12 -15 24 30" aria-hidden="true"><circle cx="0" cy="7" r="6.5" fill="none" stroke="currentColor" stroke-width="3.2"/><ellipse cx="0" cy="-1" rx="11" ry="7.5" fill="#F07A5A"/><ellipse cx="0" cy="-9" rx="4.5" ry="5" fill="#F07A5A"/></svg></span></div>
-  <div class="fan" id="fan" aria-hidden="true"></div>
+  <div class="stage" id="neon" aria-hidden="true">
+    <canvas></canvas>
+    <span class="chip" style="--c:#FF3D7F;left:4%">🍼 <span>17,5 L</span> de leite</span>
+    <span class="chip" style="--c:#2E6BFF;right:4%;animation-delay:-2s">🌙 <span>50 h</span> de madrugada</span>
+    <div class="phase" style="--c:#FF3D7F">ainda na barriga<small>dia 0</small></div>
+    <div class="phase" style="--c:#2E6BFF">o primeiro sorriso<small>2 meses · 58 km ninando</small></div>
+    <div class="phase" style="--c:#8A4DFF">aviãozinho!<small>8 meses · 1.716 fraldas</small></div>
+    <div class="phase" style="--c:#00B894">os primeiros passos<small>1 ano · 2,6 mi passos</small></div>
+    <div class="phase" style="--c:#FF7A1A">nos ombros, aos 3<small>3 anos · 730 “de novo!”</small></div>
+    <div class="dots"><i style="--c:#FF3D7F"></i><i style="--c:#2E6BFF"></i><i style="--c:#8A4DFF"></i><i style="--c:#00B894"></i><i style="--c:#FF7A1A"></i></div>
+  </div>
   <p class="via" id="viaLine" hidden>Você viu a retro de alguém. Faça a do seu em 2 minutos; as fotos não saem do seu celular.</p>
-  <h1 tabindex="-1">A retro do seu filho, em números que ninguém te contou.</h1>
+  <h1 tabindex="-1">A retro do seu filho, em <em>números que ninguém te contou.</em></h1>
   <p class="sub" style="margin-top:12px">Responda umas perguntas, escolha umas fotos e receba cards prontos pra postar. Leva 2 minutos.</p>
   <p class="priv" style="margin-top:12px"><svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span><b>Suas respostas e fotos não são enviadas.</b> Ficam só neste aparelho. A gente só conta visitas, sem saber quem é. Pode testar: depois que a página abrir, ligue o modo avião. A retro sai do mesmo jeito.<br><a href="privacidade.html" target="_blank" rel="noopener">Como cuidamos da privacidade</a></span></p>
   <div class="grow" style="min-height:16px"></div>
@@ -422,6 +457,6 @@ button.vid{background:var(--blue);color:#141414}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script type="module" src="js/app.js?v=7"></script>
+<script type="module" src="js/app.js?v=8"></script>
 </body>
 </html>

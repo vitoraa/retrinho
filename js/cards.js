@@ -1,5 +1,5 @@
-import { SITE } from './caderneta.js?v=7';
-import { pickComparison, MILESTONES, milestoneMonth, DIAPER_PRICE } from './metrics.js?v=7';
+import { SITE } from './caderneta.js?v=8';
+import { pickComparison, MILESTONES, milestoneMonth, DIAPER_PRICE } from './metrics.js?v=8';
 
 // Palette: 6 warm "nursery pop" colors (creme, manteiga, céu, lilás, coral, noite), each reused across cards.
 const C = { cream: '#FFF4E4', butter: '#FFD86B', sky: '#9FD8F5', lilac: '#C9B6FF', coral: '#F07A5A', night: '#1E1A4D' };

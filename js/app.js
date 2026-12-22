@@ -1,11 +1,12 @@
-import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=7';
-import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, compact, fmt, PALETTE } from './cards.js?v=7';
-import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=7';
-import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=7';
-import { musicTrack } from './music.js?v=7';
-import { zipStore } from './zip.js?v=7';
-import { SITE } from './caderneta.js?v=7';
-import { track } from './track.js?v=7';
+import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=8';
+import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, compact, fmt, PALETTE } from './cards.js?v=8';
+import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=8';
+import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=8';
+import { musicTrack } from './music.js?v=8';
+import { zipStore } from './zip.js?v=8';
+import { SITE } from './caderneta.js?v=8';
+import { track } from './track.js?v=8';
+import { startCover } from './capa.js?v=8';
 
 {
 const $ = (id) => document.getElementById(id);
@@ -93,24 +94,12 @@ function drawSteps(id) {
   el.setAttribute('aria-label', `Passo ${at} de ${f.length}`);
 }
 
-// ---------- Cover fan (rendered from a sample) ----------
-async function cover() {
-  await fontsReady();
-  // the three notebook objects, drawn at their final frame
-  const inp = { ...freshChild(), caregiver: 'casal', name: 'Theo', birth: daysAgo(33), days: 33, feeding: 'misto', birthKg: 3.3, birthCm: 49.5, birthTime: '03:47', wakeTime: '03:12', ...defaultsAll(33) };
-  const cards = buildCards(computeMetrics(inp), inp);
-  const pick = ['pulseira', 'mamadeira', 'baba'].map(k => cards.find(c => c.obj?.kind === k)).filter(Boolean);
-  const order = [pick[0], pick[1], pick[2]];
-  $('fan').innerHTML = '';
-  order.forEach((c, i) => {
-    const cv = document.createElement('canvas'); cv.width = 540; cv.height = 960;
-    const ctx = cv.getContext('2d'); ctx.scale(.5, .5);
-    drawFrame(ctx, c, cardStill(c, 'polaroid'), periodTitle(33), { photo: null, layout: 'polaroid', page: i + 1 });
-    const img = new Image();
-    img.src = cv.toDataURL('image/jpeg', .85);
-    img.alt = '';
-    $('fan').appendChild(img);
-  });
+// ---------- Cover: neon outlines of real scenes, flowing phase to phase ----------
+let coverOn = false;
+function cover() {
+  if (coverOn) return;
+  coverOn = true;
+  startCover($('neon'));
 }
 
 // ---------- Baby ----------

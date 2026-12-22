@@ -1,0 +1,6 @@
+Contornos da capa (js/capa-data.js) traçados a partir de fotos do Unsplash (Licença Unsplash: uso livre, sem atribuição obrigatória).
+cena 0  https://unsplash.com/photos/ZNVGL_Pcf74  (grávida de perfil)
+cena 1  https://unsplash.com/photos/aONvZhzijWs  (mãe levantando o bebê)
+cena 2  https://unsplash.com/photos/swvt-zPKW50  (pai levantando o bebê)
+cena 3  https://unsplash.com/photos/woj2_vFXLEA  (adulto e criança de mão dada)
+cena 4  https://unsplash.com/photos/J32gu7ZzIDo  (criança nos ombros)
