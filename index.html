@@ -209,8 +209,8 @@ button.vid{background:var(--blue);color:#141414}
 body:has(#s-cover.on) #app{background:transparent}
 #bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 #app,.side{position:relative;z-index:1}
-.bgspace{flex:none;height:clamp(230px,44vh,420px)}
-@media(min-width:700px){.bgspace{height:clamp(160px,26vh,260px)}}
+.bgspace{flex:none;height:clamp(190px,37vh,380px)}
+@media(min-width:700px){.bgspace{display:none}#s-cover{justify-content:center}#s-cover>.top{position:absolute;top:28px;left:22px;right:22px}#s-cover .grow{display:none}#s-cover .fields{margin-top:28px!important}body:has(#s-cover.on) #app{background:#F6F3EE}}
 #s-cover a{color:#6B3FD9}
 #s-cover a:focus-visible,#s-cover button:focus-visible{outline-color:#6B3FD9}
 #s-cover button:not(.ghost){background:linear-gradient(90deg,#FF3D7F,#8A4DFF);color:#fff;box-shadow:0 10px 28px -12px #FF3D7F}
@@ -244,13 +244,12 @@ body:has(#s-cover.on) #app{background:transparent}
   <p class="via" id="viaLine" hidden>Você viu a retro de alguém. Faça a do seu em 2 minutos; as fotos não saem do seu celular.</p>
   <h1 tabindex="-1">A retro do seu filho, em <em>números que ninguém te contou.</em></h1>
   <p class="sub" style="margin-top:12px">Responda umas perguntas, escolha umas fotos e receba cards prontos pra postar. Leva 2 minutos.</p>
-  <p class="priv" style="margin-top:12px"><svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span><b>Suas respostas e fotos não são enviadas.</b> Ficam só neste aparelho. A gente só conta visitas, sem saber quem é. Pode testar: depois que a página abrir, ligue o modo avião. A retro sai do mesmo jeito.<br><a href="privacidade.html" target="_blank" rel="noopener">Como cuidamos da privacidade</a></span></p>
+  <p class="priv" style="margin-top:12px"><svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span><b>Suas respostas e fotos não saem deste aparelho.</b> A gente só conta visitas, sem saber quem é.<br><a href="privacidade.html" target="_blank" rel="noopener">Como cuidamos da privacidade</a></span></p>
   <div class="grow" style="min-height:16px"></div>
   <div class="fields" style="margin:12px 0 0;gap:10px">
-    <button id="go">Começar</button>
+    <button id="go">Fazer a retro do meu filho</button>
     <div class="row demos"><button id="demo" class="ghost">Exemplo: 1 mês</button><button id="demo2" class="ghost">Exemplo: 2 anos</button></div>
   </div>
-  <p class="foot"><a href="privacidade.html" target="_blank" rel="noopener">Como cuidamos da privacidade</a></p>
 </section>
 
 <section id="s-baby">
@@ -446,6 +445,6 @@ body:has(#s-cover.on) #app{background:transparent}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script type="module" src="js/app.js?v=11"></script>
+<script type="module" src="js/app.js?v=12"></script>
 </body>
 </html>

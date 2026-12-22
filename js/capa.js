@@ -1,7 +1,7 @@
 // Page background: outlines of real family scenes (traced from photos) that flow into one another.
 // Each scene has the same number of points, so point i of one scene slides to point i of the next,
 // in a wave that runs along the line. Drawn as a soft embossed line: off-white stroke + its shadow.
-import SCENES from './capa-data.js?v=11';
+import SCENES from './capa-data.js?v=12';
 
 const HOLD = 2600, MORPH = 1900, DRAW_IN = 1600, WAVE = 0.45;
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -35,8 +35,8 @@ export function startBackground(canvas, active = () => true) {
     W = innerWidth; H = innerHeight;
     canvas.width = W * dpr; canvas.height = H * dpr;
     // phones: the scene sits in the upper part, above the text; wide screens: centred on the page
-    const side = W < 700 ? Math.min(W * 0.92, H * 0.46) : Math.min(W * 0.8, H * 0.9);
-    const top = W < 700 ? H * 0.07 : (H - side) / 2;
+    const side = W < 700 ? Math.min(W * 0.9, H * 0.39) : Math.min(W * 0.8, H * 0.9);
+    const top = W < 700 ? Math.max(56, H * 0.065) : (H - side) / 2;
     box = { x: (W - side) / 2, y: top, s: side / 1000 };
   }
 

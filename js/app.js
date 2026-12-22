@@ -1,12 +1,12 @@
-import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=11';
-import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, compact, fmt, PALETTE } from './cards.js?v=11';
-import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=11';
-import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=11';
-import { musicTrack } from './music.js?v=11';
-import { zipStore } from './zip.js?v=11';
-import { SITE } from './caderneta.js?v=11';
-import { track } from './track.js?v=11';
-import { startBackground } from './capa.js?v=11';
+import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=12';
+import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, compact, fmt, PALETTE } from './cards.js?v=12';
+import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=12';
+import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=12';
+import { musicTrack } from './music.js?v=12';
+import { zipStore } from './zip.js?v=12';
+import { SITE } from './caderneta.js?v=12';
+import { track } from './track.js?v=12';
+import { startBackground } from './capa.js?v=12';
 
 {
 const $ = (id) => document.getElementById(id);
@@ -1251,6 +1251,15 @@ function start(saved) {
   // Opened from someone's story or WhatsApp: a short line on the cover says what this is.
   const via = new URLSearchParams(location.search).get('via');
   $('viaLine').hidden = !(via === 'story' || via === 'wa');
+  // the sample retros are for the owner's own checks: ?demo=1 turns them on in this browser, ?demo=0 turns them off
+  const dq = new URLSearchParams(location.search).get('demo');
+  let demoOn = dq === '1';
+  try {
+    if (dq === '1') localStorage.setItem('retrinho_demo', '1');
+    if (dq === '0') localStorage.removeItem('retrinho_demo');
+    demoOn = demoOn || (dq !== '0' && localStorage.getItem('retrinho_demo') === '1');
+  } catch {}
+  document.querySelector('#s-cover .demos').style.display = demoOn ? '' : 'none';
   const shared = fromHash();
   if (shared) {
     // opened from "Copiar link pro celular": same answers, straight to the retro
