@@ -1,15 +1,15 @@
-import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=19';
-import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE } from './cards.js?v=19';
-import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=19';
-import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=19';
-import { musicTrack, renderMusic } from './music.js?v=19';
-import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=19';
-import { zipStore } from './zip.js?v=19';
-import { PURCHASE, selling } from './config.js?v=19';
-import { load, save, drop as forget, draftKey, loadDrafts, newPass, passValid, daysLeft, draftExpired } from './store.js?v=19';
-import { SITE } from './caderneta.js?v=19';
-import { track, CAPA, MARK } from './track.js?v=19';
-import { startBackground } from './capa.js?v=19';
+import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=20';
+import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE } from './cards.js?v=20';
+import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=20';
+import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=20';
+import { musicTrack, renderMusic } from './music.js?v=20';
+import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=20';
+import { zipStore } from './zip.js?v=20';
+import { PURCHASE, selling } from './config.js?v=20';
+import { load, save, drop as forget, draftKey, loadDrafts, newPass, passValid, daysLeft, draftExpired } from './store.js?v=20';
+import { SITE } from './caderneta.js?v=20';
+import { track, flagOn, CAPA, MARK } from './track.js?v=20';
+import { startBackground } from './capa.js?v=20';
 
 {
 const $ = (id) => document.getElementById(id);
@@ -945,10 +945,10 @@ const videoExt = (b) => b.type.includes('mp4') ? 'mp4' : 'webm';
 const webmNote = 'Este navegador só grava vídeo em WebM, que o WhatsApp e o Instagram às vezes recusam. Se não subir, use a imagem.';
 
 // ---------- What is on sale, if anything ----------
-// One switch, in config.js. It is off: everything is free and none of this shows.
+// The switch is a PostHog flag (see config.js). PAY is settled before start() runs; off means free, and none of this shows.
 const PRICE = PURCHASE.price;
 let tabStore = null; try { tabStore = sessionStorage; } catch {}
-const PAY = selling(PURCHASE, location.hostname, location.search, tabStore);
+let PAY = false;
 let passes = [];
 const unlocked = () => !PAY || passValid(passes);
 const dela = () => { const n = state.input.name; return n ? `${gram(state.input.sex).de} ${n}` : 'da retro'; };
@@ -982,7 +982,8 @@ async function openKept() {
   const q = new URLSearchParams(location.search), status = PAY ? q.get('status') : null, ref = q.get('ref');
   if (status) history.replaceState(null, '', location.pathname);
   try {
-    if (PAY) { passes = await load('passes') || []; payLine(); }
+    passes = await load('passes') || [];   // read even when nothing is on sale: a paid retro must not expire like the others
+    if (PAY) payLine();
     const drafts = await keptDrafts();
     drawResume(drafts);
     const paid = status && drafts.find(d => d.ref === ref);
@@ -1067,7 +1068,6 @@ function closeBuy() {
   if (state.screen === 'stories') startTimer();
 }
 $('buyClose').onclick = closeBuy;
-$('editPhotos').hidden = !PAY;
 $('editPhotos').onclick = () => show('s-photos');
 $('buySheet').addEventListener('click', (e) => { if (e.target === $('buySheet')) closeBuy(); });
 // Never charge for something this phone can't make: a one-second video has to work first.
@@ -1481,13 +1481,16 @@ function start(saved) {
     $('buyPrice').textContent = PRICE; $('sellerName').textContent = name;
     $('sellerWa').textContent = shown; $('sellerWa').href = wa('Oi! Tenho uma dúvida sobre o vídeo do Retrinho.');
     $('helpWa').textContent = `fale com ${name} no WhatsApp`; $('helpWa').href = wa('Oi! Comprei o vídeo do Retrinho e preciso de ajuda.');
-    $('payLine').hidden = false;
+    $('payLine').hidden = $('editPhotos').hidden = false;
     const status = new URLSearchParams(location.search).get('status');
     if (status) { show('s-gen'); $('genT').textContent = backLine(status); }   // never the cover right after paying
   }
   openKept();
 }
-window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+selling(PURCHASE, location.hostname, location.search, tabStore, flagOn).then(on => {
+  PAY = on;
+  window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+});
 
 (async () => { try { downloads = await window.claude?.use?.('downloads'); } catch { downloads = null; } })();
 }

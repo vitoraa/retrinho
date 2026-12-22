@@ -54,3 +54,16 @@ export function track(event, props = {}) {
   try { fetch(`${HOST}/i/v0/e/`, { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain' }, credentials: 'omit', referrerPolicy: 'no-referrer' }).catch(() => {}); }
   catch { /* counting must never break the app */ }
 }
+
+// Whether a PostHog flag is on for the whole site. It is a setting, not a count: everyone asks with the same fixed id,
+// and nothing about the visit goes along. No answer within 1.5 s counts as off.
+export async function flagOn(key) {
+  try {
+    const r = await fetch(`${HOST}/flags?v=2`, {
+      method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(1500),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: KEY, distinct_id: 'retrinho-site', geoip_disable: true, flag_keys_to_evaluate: [key] })
+    });
+    return r.ok && (await r.json()).flags?.[key]?.enabled === true;
+  } catch { return false; }
+}
