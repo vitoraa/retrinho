@@ -25,7 +25,7 @@
 :root{color-scheme:dark;--bg:#1E1A4D;--ink:#FFF4E4;--soft:#C3BCE8;--card:#2B2663;--line:#443D85;--yel:#FFD86B;--pink:#F07A5A;--blue:#C9B6FF;--edge:#8A82CC;--err:#FFB4A3}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
-body{background:#0C0A24;color:var(--ink);font:16px/1.5 Archivo,Helvetica,Arial,sans-serif;overflow:hidden}
+body{background:#F6F3EE;color:var(--ink);font:16px/1.5 Archivo,Helvetica,Arial,sans-serif;overflow:hidden}
 #app{position:relative;max-width:440px;height:100%;margin:0 auto;background:var(--bg);overflow:hidden}
 @media(min-width:700px){
   body{display:grid;place-items:center;background-color:#15123A;background-image:linear-gradient(#ffffff0a 1px,#0000 1px),linear-gradient(90deg,#ffffff0a 1px,#0000 1px);background-size:32px 32px}
@@ -205,31 +205,23 @@ button.vid{background:var(--blue);color:#141414}
 @media(max-height:700px){#s-cover>.sub{display:none}.fan{height:clamp(150px,26vh,330px)}}
 @media(prefers-reduced-motion:reduce){.fan img{transition:none}}
 /* cover: light paper with neon outlines that flow from one phase to the next */
-#s-cover{--bg:#F6F3EE;--ink:#22183A;--soft:#5E5A66;--card:#FFFFFF;--line:#E4DED4;--edge:#C9C2B8;--yel:#FFD86B;color:var(--ink);background:#F6F3EE}
+#s-cover{--bg:#F6F3EE;--ink:#22183A;--soft:#5E5A66;--card:#FFFFFF;--line:#E4DED4;--edge:#C9C2B8;--yel:#FFD86B;color:var(--ink);background:transparent}
+body:has(#s-cover.on) #app{background:transparent}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#app,.side{position:relative;z-index:1}
+.bgspace{flex:none;height:clamp(230px,44vh,420px)}
+@media(min-width:700px){.bgspace{height:clamp(160px,26vh,260px)}}
 #s-cover a{color:#6B3FD9}
 #s-cover a:focus-visible,#s-cover button:focus-visible{outline-color:#6B3FD9}
 #s-cover button:not(.ghost){background:linear-gradient(90deg,#FF3D7F,#8A4DFF);color:#fff;box-shadow:0 10px 28px -12px #FF3D7F}
 #s-cover button.ghost{background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
 #s-cover .priv{border:1.5px solid var(--line)}#s-cover .priv .lock{color:#8A4DFF}
 #s-cover h1 em{font-style:normal;background:linear-gradient(90deg,#FF3D7F,#8A4DFF,#2E6BFF);-webkit-background-clip:text;background-clip:text;color:transparent}
-.stage{position:relative;flex:none;height:clamp(260px,42vh,400px);margin:0 -22px 10px}
-.stage canvas{position:absolute;inset:0;width:100%;height:100%}
-.stage .chip{position:absolute;top:10px;padding:5px 9px;border-radius:999px;background:#fff;font-weight:800;font-size:12px;line-height:1.3;white-space:nowrap;color:#22183A;box-shadow:0 0 0 1.5px var(--c),0 0 14px -2px var(--c);animation:chipf 6s ease-in-out infinite}
-.stage .chip span{color:var(--c)}
-@keyframes chipf{50%{transform:translateY(-4px) rotate(-1.5deg)}}
-.stage .phase{position:absolute;left:0;right:0;bottom:22px;text-align:center;font:700 clamp(24px,7.5vw,32px)/1 Caveat,cursive;color:#fff;opacity:0;transform:translateY(6px);transition:opacity .5s,transform .5s;
-  -webkit-text-stroke:.6px var(--c);text-shadow:0 0 4px var(--c),0 0 12px var(--c),0 0 24px var(--c)}
-.stage .phase.on{opacity:1;transform:none}
-.stage .phase small{display:block;margin-top:4px;font:700 11px "Courier Prime",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--c);-webkit-text-stroke:0;text-shadow:none}
-.stage .dots{position:absolute;left:0;right:0;bottom:9px;display:flex;justify-content:center;gap:6px}
-.stage .dots i{width:18px;height:3px;border-radius:3px;background:#22183A1a;transition:width .4s,background .4s}
-.stage .dots i.on{width:32px;background:var(--c)}
-@media(max-height:700px){.stage{height:clamp(210px,34vh,300px)}}
-@media(prefers-reduced-motion:reduce){.stage .chip{animation:none}.stage .phase,.stage .dots i{transition:none}}
 
 </style>
 </head>
 <body>
+<canvas id="bg" aria-hidden="true"></canvas>
 <aside class="side" aria-label="Sobre o Retrinho">
   <span class="logo" aria-label="retrinho">retrinh<svg viewBox="-12 -15 24 30" aria-hidden="true"><circle cx="0" cy="7" r="6.5" fill="none" stroke="currentColor" stroke-width="3.2"/><ellipse cx="0" cy="-1" rx="11" ry="7.5" fill="#F07A5A"/><ellipse cx="0" cy="-9" rx="4.5" ry="5" fill="#F07A5A"/></svg></span>
   <h1>A retro do ano do seu filho, em números que ninguém te contou.</h1>
@@ -248,17 +240,7 @@ button.vid{background:var(--blue);color:#141414}
 
 <section id="s-cover" class="on">
   <div class="top"><span class="logo" aria-label="retrinho">retrinh<svg viewBox="-12 -15 24 30" aria-hidden="true"><circle cx="0" cy="7" r="6.5" fill="none" stroke="currentColor" stroke-width="3.2"/><ellipse cx="0" cy="-1" rx="11" ry="7.5" fill="#F07A5A"/><ellipse cx="0" cy="-9" rx="4.5" ry="5" fill="#F07A5A"/></svg></span></div>
-  <div class="stage" id="neon" aria-hidden="true">
-    <canvas></canvas>
-    <span class="chip" style="--c:#FF3D7F;left:4%">🍼 <span>17,5 L</span> de leite</span>
-    <span class="chip" style="--c:#2E6BFF;right:4%;animation-delay:-2s">🌙 <span>50 h</span> de madrugada</span>
-    <div class="phase" style="--c:#FF3D7F">ainda na barriga<small>dia 0</small></div>
-    <div class="phase" style="--c:#2E6BFF">o primeiro sorriso<small>2 meses · 58 km ninando</small></div>
-    <div class="phase" style="--c:#8A4DFF">aviãozinho!<small>8 meses · 1.716 fraldas</small></div>
-    <div class="phase" style="--c:#00B894">os primeiros passos<small>1 ano · 2,6 mi passos</small></div>
-    <div class="phase" style="--c:#FF7A1A">nos ombros, aos 3<small>3 anos · 730 “de novo!”</small></div>
-    <div class="dots"><i style="--c:#FF3D7F"></i><i style="--c:#2E6BFF"></i><i style="--c:#8A4DFF"></i><i style="--c:#00B894"></i><i style="--c:#FF7A1A"></i></div>
-  </div>
+  <div class="bgspace" aria-hidden="true"></div>
   <p class="via" id="viaLine" hidden>Você viu a retro de alguém. Faça a do seu em 2 minutos; as fotos não saem do seu celular.</p>
   <h1 tabindex="-1">A retro do seu filho, em <em>números que ninguém te contou.</em></h1>
   <p class="sub" style="margin-top:12px">Responda umas perguntas, escolha umas fotos e receba cards prontos pra postar. Leva 2 minutos.</p>
@@ -464,6 +446,6 @@ button.vid{background:var(--blue);color:#141414}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script type="module" src="js/app.js?v=9"></script>
+<script type="module" src="js/app.js?v=10"></script>
 </body>
 </html>

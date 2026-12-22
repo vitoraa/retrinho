@@ -1,12 +1,12 @@
-import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=9';
-import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, compact, fmt, PALETTE } from './cards.js?v=9';
-import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=9';
-import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=9';
-import { musicTrack } from './music.js?v=9';
-import { zipStore } from './zip.js?v=9';
-import { SITE } from './caderneta.js?v=9';
-import { track } from './track.js?v=9';
-import { startCover } from './capa.js?v=9';
+import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=10';
+import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, compact, fmt, PALETTE } from './cards.js?v=10';
+import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=10';
+import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=10';
+import { musicTrack } from './music.js?v=10';
+import { zipStore } from './zip.js?v=10';
+import { SITE } from './caderneta.js?v=10';
+import { track } from './track.js?v=10';
+import { startBackground } from './capa.js?v=10';
 
 {
 const $ = (id) => document.getElementById(id);
@@ -94,12 +94,13 @@ function drawSteps(id) {
   el.setAttribute('aria-label', `Passo ${at} de ${f.length}`);
 }
 
-// ---------- Cover: neon outlines of real scenes, flowing phase to phase ----------
+// ---------- Page background: outlines of real scenes, flowing phase to phase ----------
 let coverOn = false;
 function cover() {
   if (coverOn) return;
   coverOn = true;
-  startCover($('neon'));
+  // on phones the dark app covers the background everywhere but the cover, so only draw there
+  startBackground($('bg'), () => innerWidth >= 700 || $('s-cover').classList.contains('on'));
 }
 
 // ---------- Baby ----------
