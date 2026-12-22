@@ -1,7 +1,7 @@
 // Page background: outlines of real family scenes (traced from photos) that flow into one another.
 // Each scene has the same number of points, so point i of one scene slides to point i of the next,
 // in a wave that runs along the line. Drawn as a soft embossed line: off-white stroke + its shadow.
-import SCENES from './capa-data.js?v=10';
+import SCENES from './capa-data.js?v=11';
 
 const HOLD = 2600, MORPH = 1900, DRAW_IN = 1600, WAVE = 0.45;
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -12,6 +12,21 @@ export function startBackground(canvas, active = () => true) {
   const ctx = canvas.getContext('2d');
   const N = SCENES[0].p.length / 2;
   const breaks = SCENES.map((s) => { const b = new Uint8Array(N); s.b.forEach((i) => (b[i] = 1)); return b; });
+  // the outlines come from pixels: smooth each stroke (moving average that stays inside its stroke)
+  const PTS = SCENES.map((s, k) => {
+    const out = new Float32Array(N * 2), R = 4;
+    let a = 0;
+    const starts = [0, ...s.b, N];
+    for (let si = 0; si < starts.length - 1; si++) {
+      const lo = starts[si], hi = starts[si + 1] - 1;
+      for (let i = lo; i <= hi; i++) {
+        let x = 0, y = 0, n = 0;
+        for (let j = Math.max(lo, i - R); j <= Math.min(hi, i + R); j++) { x += s.p[2 * j]; y += s.p[2 * j + 1]; n++; }
+        out[2 * i] = x / n; out[2 * i + 1] = y / n;
+      }
+    }
+    return out;
+  });
   const xy = new Float32Array(N * 2), prog = new Float32Array(N);
   let W = 0, H = 0, dpr = 1, box = { x: 0, y: 0, s: 1 };
 
@@ -26,7 +41,7 @@ export function startBackground(canvas, active = () => true) {
   }
 
   function frame(from, to, t, reveal = 1) {
-    const A = SCENES[from].p, B = SCENES[to].p;
+    const A = PTS[from], B = PTS[to];
     for (let i = 0; i < N; i++) {
       const p = ease(clamp((t - WAVE * (i / N)) / (1 - WAVE)));
       prog[i] = p;
@@ -36,20 +51,36 @@ export function startBackground(canvas, active = () => true) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
     const last = Math.floor(N * reveal);
-    ctx.beginPath();
-    ctx.moveTo(xy[0], xy[1]);
-    for (let i = 1; i < last; i++) {
-      const brk = prog[i] < 0.5 ? breaks[from][i] : breaks[to][i];
-      if (brk) ctx.moveTo(xy[2 * i], xy[2 * i + 1]); else ctx.lineTo(xy[2 * i], xy[2 * i + 1]);
+    // one smooth path: quadratic curves through the midpoints, broken where a stroke ends
+    const path = new Path2D();
+    let open = false;
+    for (let i = 0; i < last - 1; i++) {
+      const nextBrk = prog[i + 1] < 0.5 ? breaks[from][i + 1] : breaks[to][i + 1];
+      const x = xy[2 * i], y = xy[2 * i + 1], mx = (x + xy[2 * i + 2]) / 2, my = (y + xy[2 * i + 3]) / 2;
+      if (!open) { path.moveTo(x, y); open = true; }
+      if (nextBrk) { path.lineTo(x, y); open = false; } else path.quadraticCurveTo(x, y, mx, my);
     }
-    const w = Math.max(3, box.s * 1000 / 140);
+    const w = Math.max(4, box.s * 1000 / 115);
     ctx.lineJoin = ctx.lineCap = 'round';
-    ctx.shadowColor = 'rgba(70, 55, 35, 0.3)'; ctx.shadowBlur = w * 3; ctx.shadowOffsetY = w * 0.6;
-    ctx.strokeStyle = '#FBF9F5'; ctx.lineWidth = w;
-    ctx.stroke();
+    ctx.lineWidth = w;
+    ctx.strokeStyle = '#F6F3EE';
+    // 1) wide, soft ambient shadow
+    ctx.shadowColor = 'rgba(52, 40, 26, 0.26)'; ctx.shadowBlur = w * 4.5; ctx.shadowOffsetY = w * 1.6; ctx.shadowOffsetX = 0;
+    ctx.stroke(path);
+    // 2) short, darker contact shadow right under the ridge
+    ctx.shadowColor = 'rgba(45, 34, 22, 0.42)'; ctx.shadowBlur = w * 1.1; ctx.shadowOffsetY = w * 0.45;
+    ctx.stroke(path);
     ctx.shadowColor = 'transparent';
-    ctx.strokeStyle = 'rgba(70, 55, 35, 0.1)'; ctx.lineWidth = 1;   // hairline so the edge reads on white
-    ctx.stroke();
+    // 3) the raised ridge: light at the top, paper tone below
+    const g = ctx.createLinearGradient(0, box.y, 0, box.y + 1000 * box.s);
+    g.addColorStop(0, '#FFFFFF'); g.addColorStop(1, '#FBF9F5');
+    ctx.strokeStyle = g; ctx.lineWidth = w * 0.92;
+    ctx.stroke(path);
+    // 4) thin highlight along the top edge of the ridge
+    ctx.save(); ctx.translate(0, -w * 0.22);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)'; ctx.lineWidth = w * 0.35;
+    ctx.stroke(path);
+    ctx.restore();
   }
 
   size();

@@ -1,12 +1,12 @@
-import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=10';
-import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, compact, fmt, PALETTE } from './cards.js?v=10';
-import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=10';
-import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=10';
-import { musicTrack } from './music.js?v=10';
-import { zipStore } from './zip.js?v=10';
-import { SITE } from './caderneta.js?v=10';
-import { track } from './track.js?v=10';
-import { startBackground } from './capa.js?v=10';
+import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=11';
+import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, compact, fmt, PALETTE } from './cards.js?v=11';
+import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=11';
+import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=11';
+import { musicTrack } from './music.js?v=11';
+import { zipStore } from './zip.js?v=11';
+import { SITE } from './caderneta.js?v=11';
+import { track } from './track.js?v=11';
+import { startBackground } from './capa.js?v=11';
 
 {
 const $ = (id) => document.getElementById(id);
