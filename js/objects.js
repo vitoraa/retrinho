@@ -1,7 +1,7 @@
 // "Caderneta" cards: each card is a real object of the first year, drawn on squared paper,
 // with the baby narrating in pen. drawObjectCard(ctx, kind, t, data, photo) for t in seconds.
 import { HAND, TYPE, NUM, SANS, PAL as C, clamp, seg, outCubic, outBack, countUp, wrapText as wrap,
-  paper as paperWH, hand, label, cadHeader, cadFooter, tape, wordmark, typed, SITE } from './caderneta.js?v=8';
+  paper as paperWH, hand, label, cadHeader, cadFooter, tape, wordmark, typed, SITE } from './caderneta.js?v=9';
 
 const rr = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
 export const W = 1080, H = 1920;

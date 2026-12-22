@@ -58,6 +58,15 @@ body{background:#0C0A24;color:var(--ink);font:16px/1.5 Archivo,Helvetica,Arial,s
   #s-cover>.sub{display:none}
   .box{padding:12px 16px}.box.qr{grid-template-columns:72px 1fr}.qr img{width:72px;height:72px;padding:6px}
 }
+@media(min-width:700px){
+  body{background:#F6F3EE;color:#22183A}
+  #app{box-shadow:0 0 0 10px #22183A,0 40px 90px -30px #22183A66}
+  .side{--ink:#22183A;--soft:#5E5A66;--card:#FFFFFF;--line:#E4DED4;color:var(--ink)}
+  .side a{color:#6B3FD9}
+  .how li::before{color:#8A4DFF}
+  .box .lock{color:#8A4DFF}
+  .qr img{background:#fff;box-shadow:inset 0 0 0 1.5px #E4DED4}
+}
 .demos button{padding:0 10px;font-size:16px}
 .priv{display:flex;gap:10px;align-items:flex-start;background:var(--card);border-radius:16px;padding:12px 14px;font-size:14px;color:var(--soft)}
 .priv .lock{flex:none;width:20px;height:20px;color:var(--yel);margin-top:1px}
@@ -196,16 +205,14 @@ button.vid{background:var(--blue);color:#141414}
 @media(max-height:700px){#s-cover>.sub{display:none}.fan{height:clamp(150px,26vh,330px)}}
 @media(prefers-reduced-motion:reduce){.fan img{transition:none}}
 /* cover: light paper with neon outlines that flow from one phase to the next */
-#s-cover{--bg:#FFF7EC;--ink:#22183A;--soft:#5B5176;--card:#FFFFFF;--line:#E6DCCB;--edge:#B9AFD6;--yel:#FFD86B;color:var(--ink);
-  background:radial-gradient(70% 35% at 85% 8%,#FFE1EC 0,#0000 70%),radial-gradient(60% 35% at 5% 55%,#E3ECFF 0,#0000 70%),
-  linear-gradient(#0000 31px,#22183A0d 32px) 0 0/32px 32px,linear-gradient(90deg,#0000 31px,#22183A0d 32px) 0 0/32px 32px,#FFF7EC}
+#s-cover{--bg:#F6F3EE;--ink:#22183A;--soft:#5E5A66;--card:#FFFFFF;--line:#E4DED4;--edge:#C9C2B8;--yel:#FFD86B;color:var(--ink);background:#F6F3EE}
 #s-cover a{color:#6B3FD9}
 #s-cover a:focus-visible,#s-cover button:focus-visible{outline-color:#6B3FD9}
 #s-cover button:not(.ghost){background:linear-gradient(90deg,#FF3D7F,#8A4DFF);color:#fff;box-shadow:0 10px 28px -12px #FF3D7F}
-#s-cover button.ghost{background:#fff}
+#s-cover button.ghost{background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
 #s-cover .priv{border:1.5px solid var(--line)}#s-cover .priv .lock{color:#8A4DFF}
 #s-cover h1 em{font-style:normal;background:linear-gradient(90deg,#FF3D7F,#8A4DFF,#2E6BFF);-webkit-background-clip:text;background-clip:text;color:transparent}
-.stage{position:relative;flex:none;height:clamp(250px,40vh,380px);margin:6px 0 14px;border-radius:24px;background:#FFFDF8cc;border:1.5px solid #22183A14;box-shadow:0 20px 50px -30px #8A4DFF66,inset 0 0 0 8px #ffffff80;overflow:hidden}
+.stage{position:relative;flex:none;height:clamp(260px,42vh,400px);margin:0 -22px 10px}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%}
 .stage .chip{position:absolute;top:10px;padding:5px 9px;border-radius:999px;background:#fff;font-weight:800;font-size:12px;line-height:1.3;white-space:nowrap;color:#22183A;box-shadow:0 0 0 1.5px var(--c),0 0 14px -2px var(--c);animation:chipf 6s ease-in-out infinite}
 .stage .chip span{color:var(--c)}
@@ -215,7 +222,7 @@ button.vid{background:var(--blue);color:#141414}
 .stage .phase.on{opacity:1;transform:none}
 .stage .phase small{display:block;margin-top:4px;font:700 11px "Courier Prime",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--c);-webkit-text-stroke:0;text-shadow:none}
 .stage .dots{position:absolute;left:0;right:0;bottom:9px;display:flex;justify-content:center;gap:6px}
-.stage .dots i{width:18px;height:3px;border-radius:3px;background:#22183A1f;transition:width .4s,background .4s}
+.stage .dots i{width:18px;height:3px;border-radius:3px;background:#22183A1a;transition:width .4s,background .4s}
 .stage .dots i.on{width:32px;background:var(--c)}
 @media(max-height:700px){.stage{height:clamp(210px,34vh,300px)}}
 @media(prefers-reduced-motion:reduce){.stage .chip{animation:none}.stage .phase,.stage .dots i{transition:none}}
@@ -457,6 +464,6 @@ button.vid{background:var(--blue);color:#141414}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script type="module" src="js/app.js?v=8"></script>
+<script type="module" src="js/app.js?v=9"></script>
 </body>
 </html>

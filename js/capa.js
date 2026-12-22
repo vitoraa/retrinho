@@ -1,7 +1,7 @@
 // Cover animation: neon outlines of real scenes that flow into one another.
 // Each scene has the same number of points, so point i of one scene slides to point i of the next
 // while its colour shifts, in a wave that runs along the line.
-import SCENES from './capa-data.js?v=8';
+import SCENES from './capa-data.js?v=9';
 
 const COLORS = ['#FF3D7F', '#2E6BFF', '#8A4DFF', '#00B894', '#FF7A1A'];
 const HOLD = 2600, MORPH = 1700, DRAW_IN = 1400, WAVE = 0.45, CHUNKS = 28;
