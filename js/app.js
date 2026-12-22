@@ -1,12 +1,12 @@
-import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=13';
-import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, compact, fmt, PALETTE } from './cards.js?v=13';
-import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=13';
-import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=13';
-import { musicTrack } from './music.js?v=13';
-import { zipStore } from './zip.js?v=13';
-import { SITE } from './caderneta.js?v=13';
-import { track } from './track.js?v=13';
-import { startBackground } from './capa.js?v=13';
+import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=14';
+import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, compact, fmt, PALETTE } from './cards.js?v=14';
+import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=14';
+import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=14';
+import { musicTrack } from './music.js?v=14';
+import { zipStore } from './zip.js?v=14';
+import { SITE } from './caderneta.js?v=14';
+import { track } from './track.js?v=14';
+import { startBackground } from './capa.js?v=14';
 
 {
 const $ = (id) => document.getElementById(id);
@@ -1205,6 +1205,8 @@ document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => {
   if (to === 's-cover' || to === 's-baby') { show(to); snap(); } else goTo(to);
 });
 $('go').onclick = () => { syncBabyForm(); show('s-baby'); snap(); };
+// the landing's buttons on wide screens do what the cover's buttons do
+for (const [a, b] of [['sideGo', 'go'], ['sideDemo', 'demo'], ['sideDemo2', 'demo2']]) $(a).onclick = () => $(b).click();
 $('demo').onclick = () => {
   state.input = { ...freshChild(), caregiver: 'casal', name: 'Theo', birth: daysAgo(33), sex: 'm', birthKg: 3.3, birthCm: 49.5, nowKg: null, nowCm: null, gestWeeks: null,
     feeding: 'peito', milestones: { sorriso: 1 }, phases: {}, birthTime: '03:47', wakeTime: '03:12', ...defaultsAll(33) };
@@ -1260,6 +1262,7 @@ function start(saved) {
     demoOn = demoOn || (dq !== '0' && localStorage.getItem('retrinho_demo') === '1');
   } catch {}
   document.querySelector('#s-cover .demos').style.display = demoOn ? '' : 'none';
+  document.querySelector('.sidego .demos').style.display = demoOn ? 'contents' : 'none';
   const shared = fromHash();
   if (shared) {
     // opened from "Copiar link pro celular": same answers, straight to the retro

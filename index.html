@@ -26,10 +26,10 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:#F6F3EE;color:var(--ink);font:16px/1.5 Archivo,Helvetica,Arial,sans-serif;overflow:hidden}
-#app{position:relative;max-width:440px;height:100%;margin:0 auto;background:var(--bg);overflow:hidden}
+#app{position:relative;max-width:440px;height:100%;margin:0 auto;background:var(--bg);color:var(--ink);overflow:hidden}
 @media(min-width:700px){
   body{display:grid;place-items:center;background-color:#15123A;background-image:linear-gradient(#ffffff0a 1px,#0000 1px),linear-gradient(90deg,#ffffff0a 1px,#0000 1px);background-size:32px 32px}
-  #app{height:min(880px,calc(100% - 48px));width:420px;border-radius:36px;box-shadow:0 0 0 10px #2B2663,0 40px 100px #000a}
+  #app{height:min(880px,calc(100% - 48px));width:440px;border-radius:28px;box-shadow:0 30px 80px -30px #000a}
 }
 .side{display:none}
 @media(min-width:1000px){
@@ -60,7 +60,7 @@ body{background:#F6F3EE;color:var(--ink);font:16px/1.5 Archivo,Helvetica,Arial,s
 }
 @media(min-width:700px){
   body{background:#F6F3EE;color:#22183A}
-  #app{box-shadow:0 0 0 10px #22183A,0 40px 90px -30px #22183A66}
+  #app{box-shadow:0 1px 0 #E4DED4,0 30px 80px -34px #22183A55}
   .side{--ink:#22183A;--soft:#5E5A66;--card:#FFFFFF;--line:#E4DED4;color:var(--ink)}
   .side a{color:#6B3FD9}
   .how li::before{color:#8A4DFF}
@@ -210,11 +210,21 @@ body:has(#s-cover.on) #app{background:transparent}
 #bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 #app,.side{position:relative;z-index:1}
 .bgspace{flex:none;height:clamp(190px,37vh,380px)}
-@media(min-width:700px){.bgspace{height:44%}}
-.wide{display:none;text-align:center;color:var(--soft);font-size:15px;margin:12px 0 0}
-@media(min-width:1000px){#s-cover h1,#s-cover>.sub,#s-cover .priv{display:none}#s-cover .bgspace{height:auto;flex:1}#s-cover .grow{display:none}#s-cover .wide{display:block}
-  .privline{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--soft);margin:0 0 18px}.privline .lock{flex:none;width:18px;height:18px;color:#8A4DFF}
-  .side .box.qr{max-width:420px;padding:12px 16px}}
+@media(min-width:700px){.bgspace{height:40%}}
+@media(min-width:1000px){
+  /* cover: a landing page, text on the left, the drawing on the right; no app card */
+  body:has(#s-cover.on){grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;padding:0 clamp(48px,7vw,120px);min-height:100vh}
+  body:has(#s-cover.on) #app{display:none}
+  body:not(:has(#s-cover.on)) .side{display:none}
+  body:not(:has(#s-cover.on)){grid-template-columns:440px}
+  .side{max-width:520px}
+  .privline{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--soft);margin:22px 0 0}.privline .lock{flex:none;width:18px;height:18px;color:#8A4DFF}
+  .sidego{display:flex;gap:12px;align-items:center;margin-top:30px;flex-wrap:wrap}
+  .sidego button{background:linear-gradient(90deg,#FF3D7F,#8A4DFF);color:#fff;box-shadow:0 10px 28px -12px #FF3D7F;padding:0 32px}
+  .sidego button.ghost{background:#fff;color:#22183A;box-shadow:inset 0 0 0 1.5px #E4DED4;padding:0 20px}
+  .sidego small{color:var(--soft);font-size:14px;flex-basis:100%}
+  .qrline{display:flex;gap:14px;align-items:center;margin-top:34px;font-size:14px;color:var(--soft)}.qrline img{width:64px;height:64px;border-radius:8px;background:#fff;padding:4px}
+}
 #s-cover a{color:#6B3FD9}
 #s-cover a:focus-visible,#s-cover button:focus-visible{outline-color:#6B3FD9}
 #s-cover button:not(.ghost){background:linear-gradient(90deg,#FF3D7F,#8A4DFF);color:#fff;box-shadow:0 10px 28px -12px #FF3D7F}
@@ -235,8 +245,9 @@ body:has(#s-cover.on) #app{background:transparent}
     <li>Escolha até 6 fotos</li>
     <li>Baixe os cards e os vídeos e poste nos stories</li>
   </ol>
+  <div class="sidego"><button id="sideGo">Fazer a retro do meu filho</button><span class="demos" style="display:contents"><button class="ghost" id="sideDemo">Exemplo: 1 mês</button><button class="ghost" id="sideDemo2">Exemplo: 2 anos</button></span><small>Leva 2 minutos. Sem cadastro.</small></div>
   <p class="privline"><svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span>Suas fotos e respostas não saem do seu aparelho. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></span></p>
-  <div class="box qr"><img src="qr.svg" alt="QR code para abrir o Retrinho no celular"><div><b>Vai postar nos stories?</b><p>Aponte a câmera e faça pelo celular.</p></div></div>
+  <div class="qrline"><img src="qr.svg" alt="QR code para abrir o Retrinho no celular"><span>Vai postar nos stories? Aponte a câmera e faça pelo celular.</span></div>
 </aside>
 <div id="app">
 
@@ -252,7 +263,6 @@ body:has(#s-cover.on) #app{background:transparent}
     <button id="go">Fazer a retro do meu filho</button>
     <div class="row demos"><button id="demo" class="ghost">Exemplo: 1 mês</button><button id="demo2" class="ghost">Exemplo: 2 anos</button></div>
   </div>
-  <p class="wide">Leva 2 minutos. Sem cadastro.</p>
 </section>
 
 <section id="s-baby">
@@ -448,6 +458,6 @@ body:has(#s-cover.on) #app{background:transparent}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script type="module" src="js/app.js?v=13"></script>
+<script type="module" src="js/app.js?v=14"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 // Page background: outlines of real family scenes (traced from photos) that flow into one another.
 // Each scene has the same number of points, so point i of one scene slides to point i of the next,
 // in a wave that runs along the line. Drawn as a soft embossed line: off-white stroke + its shadow.
-import SCENES from './capa-data.js?v=13';
+import SCENES from './capa-data.js?v=14';
 
 const HOLD = 2600, MORPH = 1900, DRAW_IN = 1600, WAVE = 0.45;
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -38,8 +38,14 @@ export function startBackground(canvas, active = () => true, frameEl = null) {
   }
   // where the scene goes: the upper part of the screen on phones, of the phone frame on wide screens
   function place() {
+    if (W >= 1000) {
+      // wide screens: the text is on the left, the scene fills the right half
+      const aw = W * 0.5, side = Math.min(aw * 0.86, H * 0.84);
+      box = { x: W * 0.5 + (aw - side) / 2 - W * 0.02, y: (H - side) / 2, s: side / 1000 };
+      return;
+    }
     const r = W >= 700 && frameEl ? frameEl.getBoundingClientRect() : { left: 0, top: 0, width: W, height: H };
-    const side = W >= 1000 ? Math.min(r.width * 0.84, r.height * 0.56) : Math.min(r.width * 0.9, r.height * 0.39);
+    const side = Math.min(r.width * 0.9, r.height * 0.39);
     box = { x: r.left + (r.width - side) / 2, y: r.top + Math.max(56, r.height * 0.075), s: side / 1000 };
   }
 
@@ -97,9 +103,12 @@ export function startBackground(canvas, active = () => true, frameEl = null) {
   }
 
   let t0 = null;
+  let drawn = false;
   function tick(now) {
     requestAnimationFrame(tick);
-    if (document.hidden || !active()) return;
+    if (document.hidden) return;
+    if (!active()) { if (drawn) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); drawn = false; } return; }
+    drawn = true;
     if (t0 === null) t0 = now;
     const el = now - t0;
     if (el < DRAW_IN) return frame(0, 0, 1, ease(el / DRAW_IN));
