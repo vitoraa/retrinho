@@ -54,14 +54,18 @@ function show(id) {
 // ---------- Cover fan (rendered from a sample) ----------
 async function cover() {
   await fontsReady();
-  const inp = { ...state.input, name: 'Theo', days: 33 };
-  const m = computeMetrics(inp);
-  const cards = buildCards(m, inp);
-  const pick = ['walk', 'milk', 'night'].map(id => cards.find(c => c.id === id));
+  // the three notebook objects, drawn at their final frame
+  const inp = { ...state.input, name: 'Theo', birth: daysAgo(33), days: 33, birthTime: '03:47', wakeTime: '03:12', ...defaultsAll(33) };
+  const cards = buildCards(computeMetrics(inp), inp);
+  const pick = ['pulseira', 'mamadeira', 'baba'].map(k => cards.find(c => c.obj?.kind === k)).filter(Boolean);
+  const order = [pick[0], pick[1], pick[2]];
   $('fan').innerHTML = '';
-  pick.forEach((c, i) => {
+  order.forEach((c, i) => {
+    const cv = document.createElement('canvas'); cv.width = 540; cv.height = 960;
+    const ctx = cv.getContext('2d'); ctx.scale(.5, .5);
+    drawFrame(ctx, c, cardStill(c, 'polaroid'), periodTitle(33), { photo: null, layout: 'polaroid', page: i + 1 });
     const img = new Image();
-    img.src = renderCard(c, null, 'story', i, periodTitle(33)).toDataURL('image/jpeg', .8);
+    img.src = cv.toDataURL('image/jpeg', .85);
     img.alt = '';
     $('fan').appendChild(img);
   });

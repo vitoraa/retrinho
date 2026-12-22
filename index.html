@@ -27,7 +27,41 @@
 html,body{height:100%;margin:0}
 body{background:#0C0A24;color:var(--ink);font:16px/1.5 Archivo,Helvetica,Arial,sans-serif;overflow:hidden}
 #app{position:relative;max-width:440px;height:100%;margin:0 auto;background:var(--bg);overflow:hidden}
-@media(min-width:700px){body{display:grid;place-items:center}#app{height:min(900px,calc(100% - 32px));width:420px;border-radius:36px;box-shadow:0 0 0 10px #1F1B4A,0 30px 80px #0008}}
+@media(min-width:700px){
+  body{display:grid;place-items:center;background-color:#15123A;background-image:linear-gradient(#ffffff0a 1px,#0000 1px),linear-gradient(90deg,#ffffff0a 1px,#0000 1px);background-size:32px 32px}
+  #app{height:min(880px,calc(100% - 48px));width:420px;border-radius:36px;box-shadow:0 0 0 10px #2B2663,0 40px 100px #000a}
+}
+.side{display:none}
+@media(min-width:1000px){
+  html,body{height:auto;min-height:100%}
+  body{overflow:auto;grid-template-columns:minmax(0,540px) 420px;justify-content:center;gap:clamp(48px,7vw,110px);padding:24px 48px}
+  #app{height:min(880px,calc(100vh - 48px));position:sticky;top:24px;align-self:start}
+  .side{display:block;padding:24px 0;align-self:center}
+  .side .logo{font-size:30px}.side .logo svg{width:22px;height:29px}
+  .side h1{font-size:clamp(42px,3.9vw,58px);margin:24px 0 14px}
+  .side .lead{font-size:18px;color:var(--soft);max-width:30em}
+  .how{list-style:none;padding:0;margin:22px 0;display:grid;gap:8px;counter-reset:how}
+  .how li{display:grid;grid-template-columns:44px 1fr;align-items:center;font-size:17px;font-weight:600;counter-increment:how}
+  .how li::before{content:counter(how);font:700 34px/1 Caveat,cursive;color:var(--yel)}
+  .boxes{display:grid;gap:12px;max-width:520px}
+  .box{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px 18px;display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
+  .box b{display:block;font-size:17px;margin-bottom:4px}.box p{color:var(--soft);font-size:15px}
+  .box .lock{width:26px;height:26px;color:var(--yel)}
+  .box.qr{grid-template-columns:88px 1fr;gap:16px;align-items:center}
+  .qr img{width:88px;height:88px;background:#FFF4E4;border-radius:12px;padding:8px}
+  .qr code{font:700 13px "Courier Prime",monospace;color:var(--ink);word-break:break-all}
+}
+@media(min-width:1000px) and (max-height:820px){
+  .side h1{font-size:clamp(36px,3.4vw,48px);margin:16px 0 10px}
+  .side .lead{font-size:16px}
+  .how{margin:14px 0;gap:4px}
+  #s-cover>.sub{display:none}
+  .box{padding:12px 16px}.box.qr{grid-template-columns:72px 1fr}.qr img{width:72px;height:72px;padding:6px}
+}
+.demos button{padding:0 10px;font-size:16px}
+.priv{display:flex;gap:10px;align-items:flex-start;background:var(--card);border-radius:16px;padding:12px 14px;font-size:14px;color:var(--soft)}
+.priv .lock{flex:none;width:20px;height:20px;color:var(--yel);margin-top:1px}
+.priv b{color:var(--ink)}
 section{position:absolute;inset:0;display:none;flex-direction:column;overflow-y:auto;padding:max(20px,env(safe-area-inset-top)) 22px max(22px,env(safe-area-inset-bottom))}
 section.on{display:flex}
 h1,h2{font-family:"Archivo Narrow","Arial Narrow",sans-serif;font-weight:700;line-height:1;margin:0;letter-spacing:-.5px}
@@ -79,10 +113,10 @@ input[type=range]{width:100%;height:44px;accent-color:var(--yel);margin:0}
 .thumbs div{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:var(--card)}
 .thumbs img{width:100%;height:100%;object-fit:cover;display:block}
 .thumbs button{position:absolute;top:6px;right:6px;min-height:32px;width:32px;padding:0;font-size:18px;line-height:1;background:#000a;color:#fff}
-.fan{position:relative;height:330px;margin:12px 0 18px}
-.fan img{position:absolute;top:10px;width:46%;left:27%;border-radius:16px;box-shadow:0 14px 40px #0009;transition:transform .5s}
-.fan img:nth-child(1){transform:translateX(-58%) rotate(-9deg) scale(.9)}
-.fan img:nth-child(3){transform:translateX(58%) rotate(9deg) scale(.9)}
+.fan{position:relative;flex:none;height:clamp(190px,33vh,330px);margin:6px 0 12px}
+.fan img{position:absolute;top:10px;left:50%;height:calc(100% - 14px);width:auto;aspect-ratio:9/16;border-radius:14px;box-shadow:0 14px 40px #0009;transition:transform .5s;transform:translateX(-50%)}
+.fan img:nth-child(1){transform:translateX(-108%) rotate(-9deg) scale(.9)}
+.fan img:nth-child(3){transform:translateX(8%) rotate(9deg) scale(.9)}
 .fan img:nth-child(2){z-index:2}
 .gen{flex:1;display:grid;place-items:center;text-align:center;gap:14px}
 .gen canvas{width:180px;height:180px;display:block;margin:0 auto 22px}
@@ -115,6 +149,20 @@ button:disabled{opacity:.7}
 </style>
 </head>
 <body>
+<aside class="side" aria-label="Sobre o Retrinho">
+  <span class="logo" aria-label="retrinho">retrinh<svg viewBox="-12 -15 24 30" aria-hidden="true"><circle cx="0" cy="7" r="6.5" fill="none" stroke="currentColor" stroke-width="3.2"/><ellipse cx="0" cy="-1" rx="11" ry="7.5" fill="#F07A5A"/><ellipse cx="0" cy="-9" rx="4.5" ry="5" fill="#F07A5A"/></svg></span>
+  <h1>A retro do ano do seu filho, em números que ninguém te contou.</h1>
+  <p class="lead">Litros de leite, quilômetros ninando, horas acordados de madrugada. Responda umas perguntas, escolha fotos e receba cards e vídeos no estilo caderneta, prontos pros stories.</p>
+  <ol class="how">
+    <li>Conte sobre o bebê e a rotina de vocês</li>
+    <li>Escolha até 6 fotos</li>
+    <li>Baixe os cards e os vídeos e poste nos stories</li>
+  </ol>
+  <div class="boxes">
+    <div class="box"><svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><div><b>As fotos não são armazenadas</b><p>Nada é enviado pra internet nem guardado em servidor. Tudo acontece no seu navegador e some quando você fecha a página.</p></div></div>
+    <div class="box qr"><img src="qr.svg" alt="QR code para abrir o Retrinho no celular"><div><b>Vai postar nos stories?</b><p>Aponte a câmera do celular e faça por lá.</p><code>vitoraa.github.io/retrinho</code></div></div>
+  </div>
+</aside>
 <div id="app">
 
 <section id="s-cover" class="on">
@@ -122,10 +170,11 @@ button:disabled{opacity:.7}
   <div class="fan" id="fan" aria-hidden="true"></div>
   <h1>A retro do seu filho, em números que ninguém te contou.</h1>
   <p class="sub" style="margin-top:12px">Responda umas perguntas, escolha umas fotos e receba cards prontos pra postar. Leva 2 minutos.</p>
-  <div class="grow"></div>
-  <div class="fields" style="margin-bottom:0">
+  <p class="priv" style="margin-top:12px"><svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span><b>Suas fotos não são armazenadas.</b> Nada é enviado: tudo acontece no seu aparelho.</span></p>
+  <div class="grow" style="min-height:16px"></div>
+  <div class="fields" style="margin:12px 0 0;gap:10px">
     <button id="go">Começar</button>
-    <div class="row"><button id="demo" class="ghost">Exemplo: 1 mês</button><button id="demo2" class="ghost">Exemplo: 2 anos</button></div>
+    <div class="row demos"><button id="demo" class="ghost">Exemplo: 1 mês</button><button id="demo2" class="ghost">Exemplo: 2 anos</button></div>
   </div>
 </section>
 
@@ -206,7 +255,8 @@ button:disabled{opacity:.7}
 <section id="s-photos">
   <div class="top"><button class="ghost small" data-back>Voltar</button><div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></div>
   <h2>Escolha até 6 fotos</h2>
-  <p class="sub">Elas viram o fundo dos cards. Ficam só neste aparelho, nada é enviado.</p>
+  <p class="sub">Elas viram o fundo dos cards.</p>
+  <p class="priv" style="margin-top:12px"><svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span><b>As fotos não são enviadas nem armazenadas.</b> Ficam só aqui no seu aparelho e somem quando você fecha a página.</span></p>
   <label class="drop" style="margin-top:16px">
     <input id="files" type="file" accept="image/*" multiple>
     <span>Toque para escolher fotos<br><span class="sub" style="font-weight:500">ou arraste aqui</span></span>
