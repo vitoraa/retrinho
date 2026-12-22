@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Retrinho</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="A retrospectiva do ano do seu filho, em cards e vídeos pra stories. Responda umas perguntas, escolha fotos e descubra números que ninguém te contou. As fotos não saem do seu celular.">
+<meta name="theme-color" content="#1E1A4D">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="Retrinho">
+<meta property="og:title" content="Retrinho: a retro do ano do seu filho">
+<meta property="og:description" content="Litros de leite, quilômetros ninando, horas acordados de madrugada. Faça a do seu filho em 2 minutos. As fotos não saem do seu celular.">
+<meta property="og:url" content="https://vitoraa.github.io/retrinho/">
+<meta property="og:image" content="https://vitoraa.github.io/retrinho/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="Páginas da caderneta do Retrinho: pulseira da maternidade e mamadeira com 17,5 litros">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{color-scheme:dark;--bg:#1E1A4D;--ink:#FFF4E4;--soft:#C3BCE8;--card:#2B2663;--line:#443D85;--yel:#FFD86B;--pink:#F07A5A;--blue:#C9B6FF}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#0C0A24;color:var(--ink);font:16px/1.5 Archivo,Helvetica,Arial,sans-serif;overflow:hidden}
+#app{position:relative;max-width:440px;height:100%;margin:0 auto;background:var(--bg);overflow:hidden}
+@media(min-width:700px){body{display:grid;place-items:center}#app{height:min(900px,calc(100% - 32px));width:420px;border-radius:36px;box-shadow:0 0 0 10px #1F1B4A,0 30px 80px #0008}}
+section{position:absolute;inset:0;display:none;flex-direction:column;overflow-y:auto;padding:max(20px,env(safe-area-inset-top)) 22px max(22px,env(safe-area-inset-bottom))}
+section.on{display:flex}
+h1,h2{font-family:"Archivo Narrow","Arial Narrow",sans-serif;font-weight:700;line-height:1;margin:0;letter-spacing:-.5px}
+h1{font-size:38px}h2{font-size:28px;margin:8px 0 6px}
+p{margin:0}
+.logo{font:800 21px Archivo,sans-serif;letter-spacing:-.3px;display:inline-flex;align-items:flex-end}.logo svg{width:15px;height:20px;margin:0 0 2px 1px}
+.kick{font:700 13px "Courier Prime",monospace;letter-spacing:.5px;text-transform:uppercase;color:var(--soft)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.steps{display:flex;gap:6px}.steps i{width:22px;height:6px;border-radius:3px;background:var(--line)}.steps i.on{background:var(--yel)}
+.sub{color:var(--soft);font-size:16px}
+.grow{flex:1}
+button{font:700 17px Archivo,sans-serif;border:0;border-radius:999px;min-height:54px;padding:0 24px;cursor:pointer;color:#141414;background:var(--yel)}
+button.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+button.small{min-height:44px;padding:0 18px;font-size:15px}
+button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--pink);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
+.fields{display:grid;gap:14px;margin:18px 0}
+label.f{display:grid;gap:6px;font-weight:600;font-size:15px}
+[hidden]{display:none!important}
+input[type=text],input[type=date],input[type=time],input[type=number]{font:600 16px Archivo,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;min-height:50px;padding:0 14px;width:100%}
+input[type=date]{color-scheme:dark}
+textarea{font:600 16px Archivo,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;width:100%;resize:none}
+.seg{display:flex;background:var(--card);border-radius:14px;padding:4px;gap:4px}
+.seg label{flex:1;text-align:center;border-radius:10px;min-height:44px;display:grid;place-items:center;font-weight:700;cursor:pointer;color:var(--soft)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--yel);color:#141414}
+.age{background:var(--card);border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:center}
+.age b{font:800 30px "Archivo Narrow",sans-serif;color:var(--yel)}
+.sl{background:var(--card);border-radius:18px;padding:14px 16px 10px}
+.sl .h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700}
+.sl .h label{flex:1 1 0}.sl output{flex:none;font:800 20px "Archivo Narrow",sans-serif;color:var(--yel);white-space:nowrap}
+.sl small{display:block;color:var(--soft);font-size:14px;margin-top:2px;min-height:21px}
+input[type=range]{width:100%;height:44px;accent-color:var(--yel);margin:0}
+.phases{background:var(--card);border-radius:18px;padding:4px 16px}
+.phases summary{min-height:52px;display:flex;align-items:center;gap:6px;font-weight:700;cursor:pointer}
+.ph{border-top:2px solid var(--line);padding:14px 0;display:grid;gap:8px}
+.ph .h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tag{font-size:13px;font-weight:700;color:var(--soft);border:2px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.tag.on{color:#141414;background:var(--yel);border-color:var(--yel)}
+.mini{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;font-size:14px;font-weight:600}
+.mini input{grid-column:1/-1;height:36px}
+.mini output{font:800 15px "Archivo Narrow",sans-serif;color:var(--yel)}
+.ms{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:8px 12px}
+.ms span{flex:1;font-weight:700}.ms input[type=number]{width:96px;min-height:44px}
+.ms input[type=checkbox]{width:24px;height:24px;accent-color:var(--yel)}
+.drop{border:2px dashed var(--line);border-radius:20px;min-height:140px;display:grid;place-items:center;text-align:center;padding:16px;cursor:pointer;font-weight:700}
+.drop input{display:none}
+.thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.thumbs div{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:var(--card)}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs button{position:absolute;top:6px;right:6px;min-height:32px;width:32px;padding:0;font-size:18px;line-height:1;background:#000a;color:#fff}
+.fan{position:relative;height:330px;margin:12px 0 18px}
+.fan img{position:absolute;top:10px;width:46%;left:27%;border-radius:16px;box-shadow:0 14px 40px #0009;transition:transform .5s}
+.fan img:nth-child(1){transform:translateX(-58%) rotate(-9deg) scale(.9)}
+.fan img:nth-child(3){transform:translateX(58%) rotate(9deg) scale(.9)}
+.fan img:nth-child(2){z-index:2}
+.gen{flex:1;display:grid;place-items:center;text-align:center;gap:14px}
+.gen canvas{width:180px;height:180px;display:block;margin:0 auto 22px}
+.gen-t{font:700 34px/1.15 Caveat,cursive;color:var(--yel);max-width:300px;margin:0 auto 6px;min-height:2.6em}
+#stories{padding:0;background:#000}
+.story-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;user-select:none;-webkit-user-select:none}
+.bars{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:4px;z-index:3}
+.bars i{flex:1;height:4px;border-radius:2px;background:#fff5;overflow:hidden}.bars i b{display:block;height:100%;width:0;background:#fff}
+.bars i.done b{width:100%}
+.tap{position:absolute;top:0;bottom:90px;width:40%;z-index:2;background:none;border-radius:0;min-height:0}
+.tap.l{left:0}.tap.r{right:0;width:60%}
+.sbar{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;gap:10px;padding:14px 14px max(14px,env(safe-area-inset-bottom));background:linear-gradient(#0000,#000c)}
+.sbar .ghost{background:#0006;box-shadow:inset 0 0 0 2px #fff6}
+.close{position:absolute;top:max(22px,env(safe-area-inset-top));right:12px;z-index:4;min-height:44px;width:44px;padding:0;background:#0006;color:#fff;font-size:22px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.grid button{padding:0;background:none;border-radius:14px;overflow:hidden;min-height:0}
+.grid img{width:100%;display:block}
+.sheet{position:absolute;inset:0;z-index:10;background:#000b;display:none;align-items:flex-end}
+.sheet.on{display:flex}
+.sheet>div{background:var(--bg);width:100%;border-radius:26px 26px 0 0;padding:18px 18px max(18px,env(safe-area-inset-bottom));display:grid;gap:12px;max-height:94%;overflow-y:auto}
+.story-cv{position:absolute;inset:0;margin:auto}
+.sheet video{max-height:46vh;max-width:100%;justify-self:center;border-radius:14px;box-shadow:0 10px 30px #0008}
+button:disabled{opacity:.7}
+.sheet img{max-height:46vh;max-width:100%;justify-self:center;border-radius:14px;box-shadow:0 10px 30px #0008;-webkit-touch-callout:default}
+.hint{font-size:14px;color:var(--soft);text-align:center}
+.cap{background:var(--card);border-radius:14px;padding:12px 14px;font-size:15px}
+.toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);background:var(--yel);color:#141414;font-weight:700;padding:10px 18px;border-radius:999px;z-index:20;display:none}
+.note{font-size:13px;color:var(--soft)}
+@media(prefers-reduced-motion:reduce){.fan img{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<section id="s-cover" class="on">
+  <div class="top"><span class="logo" aria-label="retrinho">retrinh<svg viewBox="-12 -15 24 30" aria-hidden="true"><circle cx="0" cy="7" r="6.5" fill="none" stroke="currentColor" stroke-width="3.2"/><ellipse cx="0" cy="-1" rx="11" ry="7.5" fill="#F07A5A"/><ellipse cx="0" cy="-9" rx="4.5" ry="5" fill="#F07A5A"/></svg></span></div>
+  <div class="fan" id="fan" aria-hidden="true"></div>
+  <h1>A retro do seu filho, em números que ninguém te contou.</h1>
+  <p class="sub" style="margin-top:12px">Responda umas perguntas, escolha umas fotos e receba cards prontos pra postar. Leva 2 minutos.</p>
+  <div class="grow"></div>
+  <div class="fields" style="margin-bottom:0">
+    <button id="go">Começar</button>
+    <div class="row"><button id="demo" class="ghost">Exemplo: 1 mês</button><button id="demo2" class="ghost">Exemplo: 2 anos</button></div>
+  </div>
+</section>
+
+<section id="s-baby">
+  <div class="top"><button class="ghost small" data-back>Voltar</button><div class="steps"><i class="on"></i><i></i><i></i><i></i></div></div>
+  <h2>Quem é o bebê?</h2>
+  <p class="sub">A idade define as perguntas e as comparações.</p>
+  <div class="fields">
+    <label class="f">Nome<input id="name" type="text" autocomplete="off" placeholder="Ex.: Theo"></label>
+    <div class="row">
+      <label class="f">Data de nascimento<input id="birth" type="date"></label>
+      <label class="f">Hora (opcional)<input id="birthTime" type="time"></label>
+    </div>
+    <div class="age" id="ageBox"><b id="ageN">–</b><span id="ageT" class="sub">Escolha a data de nascimento</span></div>
+    <div class="seg" role="radiogroup" aria-label="Sexo">
+      <label><input type="radio" name="sex" id="sex-m" value="m" checked>Menino</label>
+      <label><input type="radio" name="sex" id="sex-f" value="f">Menina</label>
+    </div>
+    <div class="row">
+      <label class="f">Peso ao nascer (kg)<input id="birthKg" type="number" inputmode="decimal" step="0.01" min="1" max="6" value="3.3"></label>
+      <label class="f">Comprimento (cm)<input id="birthCm" type="number" inputmode="decimal" step="0.5" min="35" max="60" value="49.5"></label>
+    </div>
+    <div class="row">
+      <label class="f">Peso hoje (kg)<input id="nowKg" type="number" inputmode="decimal" step="0.01" min="1" max="25" placeholder="Opcional"></label>
+      <label class="f">Altura hoje (cm)<input id="nowCm" type="number" inputmode="decimal" step="0.5" min="40" max="120" placeholder="Opcional"></label>
+    </div>
+    <p class="note" style="margin-top:-6px">Com o peso de hoje a gente compara com a curva da OMS.</p>
+    <div id="feedBox">
+      <p style="font-weight:600;font-size:15px;margin-bottom:6px">Alimentação</p>
+      <div class="seg" role="radiogroup" aria-label="Alimentação">
+        <label><input type="radio" name="feed" id="feed-p" value="peito" checked>Peito</label>
+        <label><input type="radio" name="feed" id="feed-x" value="misto">Misto</label>
+        <label><input type="radio" name="feed" id="feed-f" value="formula">Fórmula</label>
+      </div>
+    </div>
+    <div id="bfBox" hidden>
+      <p style="font-weight:600;font-size:15px;margin-bottom:6px">Ainda mama no peito?</p>
+      <div class="seg" role="radiogroup" aria-label="Ainda mama no peito">
+        <label><input type="radio" name="bf" id="bf-y" value="1">Sim</label>
+        <label><input type="radio" name="bf" id="bf-n" value="0" checked>Não</label>
+      </div>
+    </div>
+  </div>
+  <button id="next1">Continuar</button>
+</section>
+
+<section id="s-routine">
+  <div class="top"><button class="ghost small" data-back>Voltar</button><div class="steps"><i class="on"></i><i class="on"></i><i></i><i></i></div></div>
+  <h2>A rotina de vocês</h2>
+  <p class="sub" id="routineSub">Chute mesmo. Já deixamos a média da idade preenchida.</p>
+  <div class="fields" id="sliders"></div>
+  <div class="fields" style="margin-top:14px"><label class="f">A que horas mais acorda de madrugada?<input id="wakeTime" type="time" value="03:00"></label></div>
+  <button id="next2">Continuar</button>
+</section>
+
+<section id="s-firsts">
+  <div class="top"><button class="ghost small" data-back>Voltar</button><div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div></div>
+  <h2>Primeiras vezes</h2>
+  <p class="sub">Marque o que já aconteceu e com quantos meses. Pode pular.</p>
+  <div class="fields" id="firsts"></div>
+  <button id="next3">Continuar</button>
+</section>
+
+<section id="s-fav">
+  <div class="top"><button class="ghost small" data-back>Voltar</button><div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></div>
+  <h2 id="favTitle">Do jeitinho dela</h2>
+  <p class="sub">Tudo opcional. É daqui que saem os cards mais pessoais.</p>
+  <div class="fields">
+    <label class="f">Música mais pedida do ano<input id="song" type="text" autocomplete="off" maxlength="40" placeholder="Ex.: Ciranda Cirandinha"></label>
+    <div class="sl"><div class="h"><label for="songPlaysPerDay">Vezes por dia que toca</label><output id="o-songPlaysPerDay"></output></div>
+      <input type="range" id="songPlaysPerDay" min="0" max="30" step="1"><small id="h-songPlaysPerDay"></small></div>
+    <label class="f">Quantas palavras fala, mais ou menos<input id="words" type="number" inputmode="numeric" min="0" max="3000" step="10" placeholder="Ex.: 150"></label>
+    <label class="f">A frase do ano<textarea id="quote" maxlength="90" rows="3" placeholder="Ex.: Papai, a lua tá me seguindo"></textarea></label>
+  </div>
+  <button id="next4">Continuar</button>
+</section>
+
+<section id="s-photos">
+  <div class="top"><button class="ghost small" data-back>Voltar</button><div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></div>
+  <h2>Escolha até 6 fotos</h2>
+  <p class="sub">Elas viram o fundo dos cards. Ficam só neste aparelho, nada é enviado.</p>
+  <label class="drop" style="margin-top:16px">
+    <input id="files" type="file" accept="image/*" multiple>
+    <span>Toque para escolher fotos<br><span class="sub" style="font-weight:500">ou arraste aqui</span></span>
+  </label>
+  <div class="thumbs" id="thumbs"></div>
+  <div class="grow" style="min-height:18px"></div>
+  <button id="make">Gerar minha retro</button>
+</section>
+
+<section id="s-gen">
+  <div class="gen"><div><canvas id="genIcon" aria-hidden="true"></canvas><p class="gen-t" id="genT" role="status" aria-live="polite">Montando a retro…</p><p class="sub">Montando a retro</p></div></div>
+</section>
+
+<section id="stories">
+  <img class="story-img" id="storyImg" alt="">
+  <canvas class="story-cv" id="storyCv" role="img" hidden></canvas>
+  <div class="bars" id="bars"></div>
+  <button class="tap l" id="prev" aria-label="Card anterior"></button>
+  <button class="tap r" id="next" aria-label="Próximo card"></button>
+  <button class="close" id="toAll" aria-label="Ver todos os cards">✕</button>
+  <div class="sbar">
+    <button class="ghost" id="fmt" style="flex:0 0 auto">Formato: Stories</button>
+    <button id="share" style="flex:1">Compartilhar</button>
+  </div>
+</section>
+
+<section id="s-all">
+  <div class="top"><span class="logo" aria-label="retrinho">retrinh<svg viewBox="-12 -15 24 30" aria-hidden="true"><circle cx="0" cy="7" r="6.5" fill="none" stroke="currentColor" stroke-width="3.2"/><ellipse cx="0" cy="-1" rx="11" ry="7.5" fill="#F07A5A"/><ellipse cx="0" cy="-9" rx="4.5" ry="5" fill="#F07A5A"/></svg></span><button class="ghost small" id="restart">Refazer</button></div>
+  <h2 id="allTitle">Sua retro</h2>
+  <p class="sub">Toque num card pra compartilhar um só.</p>
+  <div class="row" style="margin-top:12px"><button id="bulk">Baixar tudo</button><button class="ghost" id="replay">Ver em stories</button></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<div class="sheet" id="bulkSheet" role="dialog" aria-modal="true" aria-label="Baixar tudo">
+  <div>
+    <div class="top"><b>Baixar tudo</b><button class="ghost small" id="bulkClose">Fechar</button></div>
+    <button id="bulkVid">Todos os vídeos</button>
+    <button class="ghost" id="bulkImg">Todas as imagens</button>
+    <p class="hint" id="bulkHint" role="status" aria-live="polite"></p>
+    <button id="bulkGo" hidden>Salvar</button>
+  </div>
+</div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Compartilhar card">
+  <div>
+    <div class="top"><b>Compartilhar</b><button class="ghost small" id="sheetClose">Fechar</button></div>
+    <img id="sheetImg" alt="Card pronto para compartilhar">
+    <video id="sheetVid" playsinline muted loop autoplay controls hidden></video>
+    <button id="doVideo" hidden>Gerar vídeo animado</button>
+    <p class="hint" id="sheetHint">No celular, toque e segure a imagem pra salvar ou compartilhar.</p>
+    <div class="row">
+      <button id="doShare" hidden>Compartilhar</button>
+      <button id="doSave" class="ghost" hidden>Salvar imagem</button>
+    </div>
+    <div class="cap" id="capText"></div>
+    <button class="ghost" id="doCopy">Copiar legenda</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
