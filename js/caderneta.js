@@ -2,7 +2,7 @@
 // Self-contained (no imports) so every renderer can use it.
 
 // Where people go to make their own. Change here when there is a domain.
-export const SITE = 'vitoraa.github.io/retrinho';
+export const SITE = 'retrinho.com.br';
 export const HAND = '"Caveat", cursive';
 export const TYPE = '"Courier Prime", "Courier New", monospace';
 export const NUM = '"Archivo Narrow", "Arial Narrow", sans-serif';

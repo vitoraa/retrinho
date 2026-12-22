@@ -1,5 +1,5 @@
-import { SITE } from './caderneta.js?v=16';
-import { pickComparison, MILESTONES, milestoneMonth, DIAPER_PRICE } from './metrics.js?v=16';
+import { SITE } from './caderneta.js?v=17';
+import { pickComparison, MILESTONES, milestoneMonth, DIAPER_PRICE } from './metrics.js?v=17';
 
 // Palette: 6 warm "nursery pop" colors (creme, manteiga, céu, lilás, coral, noite), each reused across cards.
 const C = { cream: '#FFF4E4', butter: '#FFD86B', sky: '#9FD8F5', lilac: '#C9B6FF', coral: '#F07A5A', night: '#1E1A4D' };
@@ -124,7 +124,7 @@ export function roundMoney(v) {
 }
 
 // Milestone labels that agree with the child ("Sentou sozinho/sozinha/sem apoio").
-const msLabel = (x, sex) => x.id === 'sentar' ? (sex === 'f' ? 'Sentou sozinha' : sex === 'm' ? 'Sentou sozinho' : 'Sentou sem apoio') : x.label;
+export const msLabel = (x, sex) => x.id === 'sentar' ? (sex === 'f' ? 'Sentou sozinha' : sex === 'm' ? 'Sentou sozinho' : 'Sentou sem apoio') : x.label;
 
 // Voice: 'marca' = the typed brand voice; 'bebe' = the handwritten line (conn) is the child talking,
 // signed with cad.sign (the child's name).

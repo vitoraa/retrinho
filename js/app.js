@@ -1,13 +1,13 @@
-import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=16';
-import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, compact, fmt, PALETTE } from './cards.js?v=16';
-import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=16';
-import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=16';
-import { musicTrack, renderMusic } from './music.js?v=16';
-import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=16';
-import { zipStore } from './zip.js?v=16';
-import { SITE } from './caderneta.js?v=16';
-import { track, CAPA } from './track.js?v=16';
-import { startBackground } from './capa.js?v=16';
+import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=17';
+import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE } from './cards.js?v=17';
+import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=17';
+import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=17';
+import { musicTrack, renderMusic } from './music.js?v=17';
+import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=17';
+import { zipStore } from './zip.js?v=17';
+import { SITE } from './caderneta.js?v=17';
+import { track, CAPA, MARK } from './track.js?v=17';
+import { startBackground } from './capa.js?v=17';
 
 {
 const $ = (id) => document.getElementById(id);
@@ -372,11 +372,11 @@ function drawFirsts() {
   for (const k of Object.keys(ms)) if (!avail.some(x => x.id === k)) delete ms[k];
   $('firstsSub').textContent = `Marque o que já aconteceu e ${q}. Pode pular.`;
   $('firsts').innerHTML = avail.map(x => {
-    const v = ms[x.id], dunno = v === 'x';
+    const v = ms[x.id], dunno = v === 'x', label = msLabel(x, state.input.sex);
     const shown = typeof v === 'number' ? (wk ? Math.round(v * WEEK) : Math.round(v * 2) / 2) : '';
     return `
-    <div class="ms"><label class="msl"><input type="checkbox" id="c-${x.id}" ${v != null ? 'checked' : ''}><span>${x.label}</span></label>
-    <input type="text" class="mo" id="m-${x.id}" inputmode="decimal" maxlength="4" placeholder="${unit}" aria-label="${x.label}: ${q}" value="${String(shown).replace('.', ',')}" ${dunno ? 'disabled' : ''}>
+    <div class="ms"><label class="msl"><input type="checkbox" id="c-${x.id}" ${v != null ? 'checked' : ''}><span>${label}</span></label>
+    <input type="text" class="mo" id="m-${x.id}" inputmode="decimal" maxlength="4" placeholder="${unit}" aria-label="${label}: ${q}" value="${String(shown).replace('.', ',')}" ${dunno ? 'disabled' : ''}>
     <label class="nl" style="flex-basis:100%;padding-left:34px"><input type="checkbox" id="x-${x.id}" ${dunno ? 'checked' : ''}>não lembro quando</label></div>`;
   }).join('');
   const showWord = ageMonths() >= 9;
@@ -1251,6 +1251,7 @@ document.addEventListener('click', (e) => { const b = e.target.closest?.('button
 
 function start(saved) {
   track('visit');
+  if (MARK) toast({ nao: 'Pronto: as visitas deste aparelho não são mais contadas', sim: 'As visitas deste aparelho voltaram a ser contadas', erro: 'Este navegador não deixou guardar a marca. Saia da aba anônima.' }[MARK], 5000);
   // Opened from someone's story or WhatsApp: a short line on the cover says what this is.
   const via = new URLSearchParams(location.search).get('via');
   $('viaLine').hidden = !(via === 'story' || via === 'wa');

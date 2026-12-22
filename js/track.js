@@ -1,5 +1,5 @@
 // Anonymous usage counts, sent straight to PostHog's capture API: no SDK, no cookies.
-// The only thing stored is which cover this browser drew for the A/B test.
+// Stored in the browser: which cover it drew for the A/B test and, on the owner's devices, the "don't count me" mark.
 // Only fixed event names and a few coarse properties (where the visit came from, the age band,
 // what was shared). Never the child's name, answers, dates, photos, or the URL hash.
 const HOST = 'https://eu.i.posthog.com';
@@ -10,7 +10,17 @@ const visit = (crypto.randomUUID?.() || String(Math.random()).slice(2));
 const params = new URLSearchParams(location.search);
 const VIA = /^[a-z0-9_-]{1,20}$/.test(params.get('via') || '') ? params.get('via') : 'direto';
 const DEVICE = matchMedia('(pointer: coarse)').matches ? 'celular' : 'computador';
-const off = !!window.claude || !/^https?:$/.test(location.protocol) || /^(localhost|127\.|\[::1\])/.test(location.hostname); // no counting from local tests
+// The owner's own devices stay out of the counts: open the site once with ?conta=nao (?conta=sim undoes it).
+// The mark is a plain yes/no kept in that browser, and leaves the address so a copied link doesn't carry it.
+export const MARK = (() => {
+  const q = params.get('conta');
+  if (q !== 'nao' && q !== 'sim') return '';
+  try { q === 'nao' ? localStorage.setItem('retrinho_nao_conta', '1') : localStorage.removeItem('retrinho_nao_conta'); } catch { return 'erro'; }
+  const u = new URL(location.href); u.searchParams.delete('conta'); history.replaceState(history.state, '', u);
+  return q;
+})();
+const mine = (() => { try { return localStorage.getItem('retrinho_nao_conta') === '1'; } catch { return false; } })();
+const off = mine || !!window.claude || !/^https?:$/.test(location.protocol) || /^(localhost|127\.|\[::1\])/.test(location.hostname); // no counting from local tests
 
 // A/B test of the cover: 'linhas' (animated outlines) or 'cards' (example cards).
 // The draw is kept in this browser so a person sees the same cover on every visit; it says nothing about them.
