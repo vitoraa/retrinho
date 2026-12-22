@@ -10,7 +10,7 @@ const visit = (crypto.randomUUID?.() || String(Math.random()).slice(2));
 const params = new URLSearchParams(location.search);
 const VIA = /^[a-z0-9_-]{1,20}$/.test(params.get('via') || '') ? params.get('via') : 'direto';
 const DEVICE = matchMedia('(pointer: coarse)').matches ? 'celular' : 'computador';
-const off = !!window.claude || !/^https?:$/.test(location.protocol);
+const off = !!window.claude || !/^https?:$/.test(location.protocol) || /^(localhost|127\.|\[::1\])/.test(location.hostname); // no counting from local tests
 
 // A/B test of the cover: 'linhas' (animated outlines) or 'cards' (example cards).
 // The draw is kept in this browser so a person sees the same cover on every visit; it says nothing about them.
