@@ -1,8 +1,8 @@
 // Animated card renderer: drawFrame(ctx, spec, t, title, opts) for t in seconds.
 // The same frame feeds the screen and, later, video export.
-import { lum, rr, drawIcon } from './render.js';
-import { TYPE, NUM, SANS, PAL, isDark, penFor, gridFor, paper, hand, handHeight, cadHeader, cadFooter, wordmark, tape, wrapText, countUp } from './caderneta.js';
-import { drawObjectCard, OBJ_DURATION, OBJ_HITS } from './objects.js';
+import { lum, rr, drawIcon } from './render.js?v=7';
+import { TYPE, NUM, SANS, PAL, isDark, penFor, gridFor, paper, hand, handHeight, cadHeader, cadFooter, wordmark, tape, wrapText, countUp } from './caderneta.js?v=7';
+import { drawObjectCard, objDuration, OBJ_HITS } from './objects.js?v=7';
 
 export const W = 1080, H = 1920;
 const HERO_TOP = 190, HERO_H = 900;
@@ -129,7 +129,7 @@ function sigECG(ctx, t, x0, x1, yb, amp = 110) {
 
 // ---------- Polaroid ----------
 const POL = { cx: W / 2, cy: HERO_TOP + 430, w: 620, h: 760, pad: 26, foot: 70, rot: -.035 };
-function polaroid(ctx, img, t, { drop = [0, .7], from = null, k = 1 } = {}) {
+function polaroid(ctx, img, t, { drop = [0, .45], from = null, k = 1 } = {}) {
   const d = outBack(seg(t, drop[0], drop[1]));
   let cx = POL.cx, cy = POL.cy - (1 - d) * 260, w = POL.w, h = POL.h, rot = POL.rot - (1 - d) * .25, pad = POL.pad, foot = POL.foot;
   if (from) { // morph from a full-bleed rect
@@ -137,7 +137,7 @@ function polaroid(ctx, img, t, { drop = [0, .7], from = null, k = 1 } = {}) {
     w = lerp(from.w, POL.w, k); h = lerp(from.h, POL.h, k); rot = POL.rot * k; pad = POL.pad * k; foot = POL.foot * k;
   }
   ctx.save();
-  ctx.globalAlpha = from ? 1 : Math.min(1, d * 2);
+  ctx.globalAlpha = from ? 1 : Math.min(1, .4 + d * 2);
   ctx.translate(cx, cy); ctx.rotate(rot);
   ctx.fillStyle = 'rgba(0,0,0,.25)'; rr(ctx, -w / 2 + 18, -h / 2 + 22, w, h, 10 * k); ctx.fill();
   ctx.fillStyle = '#FFFFFF'; rr(ctx, -w / 2, -h / 2, w, h, 10 * k); ctx.fill();
@@ -154,10 +154,10 @@ function hero(ctx, spec, t, th, photo, layout, bpm) {
   if (!photo) {
     if (id === 'walk' || id === 'toddle') sigWalk(ctx, t, th, full);
     else if (id === 'milk') sigMilk(ctx, t, th, full);
-    else if (id === 'music') { sigNotes(ctx, t, th, full); drawIcon(ctx, 'note', W / 2, HERO_TOP + HERO_H / 2, 420 * (1 + .05 * Math.sin(t * 8)) * outBack(seg(t, .1, .7)), th.accent, th.ink); }
+    else if (id === 'music') { sigNotes(ctx, t, th, full); drawIcon(ctx, 'note', W / 2, HERO_TOP + HERO_H / 2, 420 * (1 + .05 * Math.sin(t * 8)) * popIn(t), th.accent, th.ink); }
     else if (id === 'night') { sigStars(ctx, t, th, full); sigMoon(ctx, t, full); sigClock(ctx, t, th, W - 80, HERO_TOP + 110); }
     else if (id === 'heart') { sigHeart(ctx, t, th, { x: 290, y: HERO_TOP + 100, w: 500, h: 500 }, bpm); sigECG(ctx, t, 60, W - 60, HERO_TOP + HERO_H - 110); }
-    else drawIcon(ctx, spec.icon, W / 2, HERO_TOP + HERO_H / 2 + Math.sin(t * 2) * 14, 560 * outBack(seg(t, .1, .7)), th.accent, th.ink);
+    else drawIcon(ctx, spec.icon, W / 2, HERO_TOP + HERO_H / 2 + Math.sin(t * 2) * 14, 560 * popIn(t), th.accent, th.ink);
     return;
   }
 
@@ -191,7 +191,7 @@ function hero(ctx, spec, t, th, photo, layout, bpm) {
     else if (id === 'milk') sigMilk(ctx, t, th, { x: 760, y: HERO_TOP + 420, w: 300, h: 500 });
     else if (id === 'night') sigClock(ctx, t, th, W - 80, HERO_TOP + HERO_H - 20);
     else if (id === 'heart') { sigHeart(ctx, t, th, { x: 760, y: HERO_TOP - 10, w: 280, h: 280 }, bpm); sigECG(ctx, t, 60, W - 60, HERO_TOP + HERO_H - 30, 70); }
-    else drawIcon(ctx, spec.icon, W / 2 + POL.w / 2 - 40, HERO_TOP + 70, 170 * outBack(seg(t, .6, 1)), th.accent, th.ink);
+    else drawIcon(ctx, spec.icon, W / 2 + POL.w / 2 - 40, HERO_TOP + 70, 170 * outBack(seg(t, .25, .6)), th.accent, th.ink);
   };
   behind();
   polaroid(ctx, photo, t);
@@ -199,9 +199,11 @@ function hero(ctx, spec, t, th, photo, layout, bpm) {
 }
 
 // ---------- Frame ----------
-export const cardDuration = (spec, layout) => spec.obj ? OBJ_DURATION : durationFor(layout);
-export const cardStill = (spec, layout) => spec.obj ? OBJ_DURATION - .3 : stillTime(layout);
-export const cardHits = (spec, layout) => spec.obj ? OBJ_HITS[spec.obj.kind] : (layout === 'abertura' ? [1.5, 3.6, 4.3] : [2.0, 2.7]);
+export const cardDuration = (spec, layout) => spec.obj ? objDuration(spec.obj.kind) : durationFor(layout);
+export const cardStill = (spec, layout) => spec.obj ? objDuration(spec.obj.kind) - .3 : stillTime(layout);
+export const cardHits = (spec, layout) => spec.obj ? (OBJ_HITS[spec.obj.kind] || []) : (layout === 'abertura' ? [1.5, 3.6, 4.3] : [2.0, 2.7]);
+// Something is on the page from the first frame: the header is there, the hero pops in within ~0.3 s.
+const popIn = (t) => .55 + .45 * outBack(seg(t, 0, .35));
 
 export function drawFrame(ctx, spec, t, title, { photo = null, layout = 'polaroid', bpm = 140, page = 0 } = {}) {
   const cad = spec.cad || { headerText: 'Caderneta', sign: '' };
@@ -228,7 +230,7 @@ export function drawFrame(ctx, spec, t, title, { photo = null, layout = 'polaroi
 
   hero(ctx, spec, intro ? t - intro + .8 : t, th, photo, intro ? 'polaroid' : layout, bpm);
 
-  cadHeader(ctx, W, `${cad.headerText} · ${title}`, page, th.ink, intro ? 1 : seg(tt, 0, .4));
+  cadHeader(ctx, W, `${cad.headerText} · ${title}`, page, th.ink, intro ? 1 : .6 + .4 * seg(tt, 0, .2));
 
   // text
   const x = 72, maxW = W - 144;
@@ -237,24 +239,47 @@ export function drawFrame(ctx, spec, t, title, { photo = null, layout = 'polaroi
   ctx.fillStyle = th.ink;
 
   ctx.font = `700 32px ${TYPE}`;
-  ctx.globalAlpha = seg(tt, .1, .3);
+  ctx.globalAlpha = .5 + .5 * seg(tt, 0, .2);
   const kLines = wrapText(ctx, spec.kicker.toUpperCase(), maxW);
   const kTotal = kLines.join('').length;
-  let shown = Math.round(kTotal * seg(tt, .15, .8));
+  let shown = Math.round(kTotal * seg(tt, 0, .6));
   for (const l of kLines) { y += 42; const n = Math.min(l.length, shown); shown -= n; ctx.fillText(l.slice(0, n), x, y); }
   ctx.globalAlpha = 1;
 
+  // Everything below must clear the footer label ("faça a do seu filho em", ~150 px reserve).
+  const bottom = H - 150;
+  const linesOf = (txt, font) => { ctx.font = font; return txt && String(txt).trim() ? wrapText(ctx, txt, maxW) : []; };
   if (spec.quote) {
     y += 40;
-    y = hand(ctx, spec.shock, x, y + 90, 96, pen, seg(tt, .8, 2.6), maxW) + 40;
-    ctx.globalAlpha = seg(tt, 2.6, 3.0);
-    ctx.font = `600 40px ${SANS}`; ctx.fillStyle = th.ink;
-    ctx.fillText(`— ${spec.conn}`, x, y + 50);
+    const sign = spec.conn ? `— ${spec.conn}` : '';
+    let hs = 96;
+    while (hs > 56 && y + 90 + handHeight(ctx, spec.shock, hs, maxW) + 40 + (sign ? 50 : 0) > bottom) hs -= 4;
+    y = hand(ctx, spec.shock, x, y + 90 * hs / 96, hs, pen, seg(tt, .8, 2.6), maxW) + 40;
+    if (sign) {
+      ctx.globalAlpha = seg(tt, 2.6, 3.0);
+      ctx.font = `600 40px ${SANS}`; ctx.fillStyle = th.ink;
+      ctx.fillText(sign, x, y + 50);
+    }
     ctx.globalAlpha = 1;
   } else {
-    let size = 260;
+    // Shrink the number and the lines under it together until the pen line fits; empty lines take no room.
+    let k = 1, size, uLines, sLines, hs;
+    for (;; k -= .05) {
+      size = 260 * k;
+      ctx.font = `700 ${size}px ${NUM}`;
+      while (ctx.measureText(spec.big).width > maxW && size > 60) { size -= 6; ctx.font = `700 ${size}px ${NUM}`; }
+      uLines = linesOf(spec.unit, `600 ${44 * k}px ${SANS}`);
+      sLines = linesOf(spec.shock, `500 ${42 * k}px ${SANS}`);
+      const lh = 54 * k;
+      const below = y + size + uLines.length * lh + (uLines.length ? 26 * k : 0) + sLines.length * lh + 40 * k;
+      hs = 76;
+      const connH = () => spec.conn ? handHeight(ctx, spec.conn, hs, maxW) : 0;
+      while (below + connH() > bottom && hs > 48) hs -= 4;
+      if (below + connH() <= bottom || k <= .66) break;
+    }
+    const lh = 54 * k;
+    ctx.fillStyle = th.ink;
     ctx.font = `700 ${size}px ${NUM}`;
-    while (ctx.measureText(spec.big).width > maxW && size > 60) { size -= 6; ctx.font = `700 ${size}px ${NUM}`; }
     y += size * .95;
     ctx.globalAlpha = seg(tt, .35, .5);
     const pop = 1 + .06 * Math.sin(Math.PI * seg(tt, 2.0, 2.35));
@@ -263,23 +288,20 @@ export function drawFrame(ctx, spec, t, title, { photo = null, layout = 'polaroi
     ctx.restore();
     y += size * .06;
 
-    ctx.font = `600 44px ${SANS}`;
+    ctx.font = `600 ${44 * k}px ${SANS}`;
     let dy = fade(1.8, 2.2);
-    for (const l of wrapText(ctx, spec.unit, maxW)) { y += 54; ctx.fillText(l, x, y + dy); }
-    y += 26;
-    ctx.font = `500 42px ${SANS}`;
+    for (const l of uLines) { y += lh; ctx.fillText(l, x, y + dy); }
+    if (uLines.length) y += 26 * k;
+    ctx.font = `500 ${42 * k}px ${SANS}`;
     dy = fade(2.1, 2.6);
-    for (const l of wrapText(ctx, spec.shock, maxW)) { y += 54; ctx.fillText(l, x, y + dy); }
+    for (const l of sLines) { y += lh; ctx.fillText(l, x, y + dy); }
     ctx.globalAlpha = 1;
-    y += 40;
+    y += 40 * k;
     // the closing line, written in pen
-    const avail = H - 150 - y;
-    let hs = 76;
-    while (handHeight(ctx, spec.conn, hs, maxW) > avail && hs > 48) hs -= 4;
-    hand(ctx, spec.conn, x, y + hs * .85, hs, pen, seg(tt, 2.7, 3.7), maxW);
+    if (spec.conn) hand(ctx, spec.conn, x, y + hs * .85, hs, pen, seg(tt, 2.7, 3.7), maxW);
   }
   ctx.globalAlpha = 1;
-  cadFooter(ctx, W, H, th.ink, mark);
+  cadFooter(ctx, W, H, th.ink, mark, th.bg);
 }
 
 // A stand-in "photo" so the layouts can be judged before choosing a real one.

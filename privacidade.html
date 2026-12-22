@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacidade · Retrinho</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob: data: https://eu.i.posthog.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Como o Retrinho cuida da privacidade: tudo roda no seu navegador e nada é enviado.">
+<meta name="theme-color" content="#1E1A4D">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{color-scheme:dark;--bg:#1E1A4D;--ink:#FFF4E4;--soft:#C3BCE8;--card:#2B2663;--line:#443D85;--yel:#FFD86B;--pink:#F07A5A}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,Helvetica,Arial,sans-serif;padding:max(20px,env(safe-area-inset-top)) 22px max(28px,env(safe-area-inset-bottom))}
+main{max-width:620px;margin:0 auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.logo{font:800 21px Archivo,sans-serif;letter-spacing:-.3px;display:inline-flex;align-items:flex-end;color:var(--ink);text-decoration:none}
+.logo svg{width:15px;height:20px;margin:0 0 2px 1px}
+.back{font:700 15px Archivo,sans-serif;color:var(--ink);text-decoration:none;border-radius:999px;padding:10px 16px;box-shadow:inset 0 0 0 2px var(--line)}
+.kick{font:700 13px "Courier Prime",monospace;letter-spacing:.5px;text-transform:uppercase;color:var(--soft);margin:28px 0 8px}
+h1{font:700 40px/1 "Archivo Narrow","Arial Narrow",sans-serif;letter-spacing:-.5px;margin:0 0 10px}
+.lead{color:var(--soft);font-size:17px;margin:0 0 22px}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+li{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 16px}
+li b{display:block;font-size:16px;margin-bottom:2px}
+li span{color:var(--soft);font-size:15px}
+a{color:var(--yel);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--yel);outline-offset:2px;border-radius:6px}
+.hand{font:700 26px/1.1 Caveat,cursive;color:var(--yel);margin:24px 0 6px}
+.foot{color:var(--soft);font:400 13px "Courier Prime",monospace;margin:18px 0 0}
+@media(min-width:700px){
+  body{background-color:#15123A;background-image:linear-gradient(#ffffff0a 1px,#0000 1px),linear-gradient(90deg,#ffffff0a 1px,#0000 1px);background-size:32px 32px;padding:48px 24px}
+  main{background:var(--bg);border-radius:36px;box-shadow:0 0 0 10px #2B2663,0 40px 100px #000a;padding:28px 36px 32px}
+  h1{font-size:52px}
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <a class="logo" href="./" aria-label="retrinho, voltar ao início">retrinh<svg viewBox="-12 -15 24 30" aria-hidden="true"><circle cx="0" cy="7" r="6.5" fill="none" stroke="currentColor" stroke-width="3.2"/><ellipse cx="0" cy="-1" rx="11" ry="7.5" fill="#F07A5A"/><ellipse cx="0" cy="-9" rx="4.5" ry="5" fill="#F07A5A"/></svg></a>
+    <a class="back" href="./">Voltar</a>
+  </div>
+
+  <p class="kick">Privacidade</p>
+  <h1>Suas fotos ficam com você.</h1>
+  <p class="lead">O Retrinho roda inteiro no seu navegador. Respostas e fotos não são enviadas para nenhum servidor, nem para nós.</p>
+
+  <ul>
+    <li><b>Sem cookies, sem cadastro</b><span>Não usamos cookies, cadastro nem anúncios.</span></li>
+    <li><b>Só contamos visitas</b><span>Pra saber se o Retrinho está sendo usado, a gente conta alguns passos de forma anônima, pelo PostHog (servidores na Europa, IP anonimizado): abriu a página, gerou a retro, compartilhou. Vai junto só de onde veio o link (story, WhatsApp…), se é celular ou computador e a faixa de idade (bebê, 1 ano, 2 anos). Nunca o nome, as respostas, as datas ou as fotos. Cada visita ganha um código aleatório que some quando você fecha a página.</span></li>
+    <li><b>Fechou, sumiu</b><span>Ao fechar a página, tudo some. Os arquivos que você baixa ficam no seu aparelho.</span></li>
+    <li><b>Pode testar</b><span>Com a página aberta, ligue o modo avião. A retro sai do mesmo jeito: nada dela depende da internet.</span></li>
+    <li><b>Onde o site fica</b><span>O site fica no GitHub Pages. Como qualquer site, o GitHub pode registrar dados técnicos de acesso, como o IP. Veja a <a href="https://docs.github.com/pt/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener noreferrer">declaração de privacidade do GitHub</a>.</span></li>
+    <li><b>O link "Mandar pro celular"</b><span>Ele leva o nome e as respostas. Mande só pra você e não publique.</span></li>
+    <li><b>Antes de postar</b><span>Evite sobrenome, data completa, uniforme da escola e fachada de casa. Por padrão a gente esconde o ano de nascimento nos cards.</span></li>
+    <li><b>Os números</b><span>São estimativas pela média da idade, por diversão. Não são orientação médica.</span></li>
+  </ul>
+
+  <p class="hand">Ficou alguma dúvida?</p>
+  <p><a href="https://github.com/vitoraa/retrinho/issues" rel="noopener noreferrer">Abra uma conversa no GitHub</a>.</p>
+
+  <p class="foot">Atualizado em 22/12/2026</p>
+</main>
+</body>
+</html>

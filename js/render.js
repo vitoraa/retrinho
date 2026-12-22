@@ -1,7 +1,8 @@
 // Draws share-ready cards on canvas at final resolution.
 
 export const SIZES = { story: [1080, 1920], feed: [1080, 1350] };
-import { NUM, SANS, TYPE, CAD_FONTS, PAL, paper, gridFor, penFor, isDark, cadHeader, cadFooter, hand, handHeight, tape } from './caderneta.js';
+import { NUM, SANS, TYPE, CAD_FONTS, PAL, paper, gridFor, penFor, isDark, cadHeader, cadFooter, hand, handHeight, tape } from './caderneta.js?v=7';
+import { drawCtaPage } from './objects.js?v=7';
 const DISPLAY = NUM;
 const BODY = SANS;
 const MARK = 'retrinho · faça a retro do seu filho';
@@ -18,8 +19,13 @@ const ICONS = {
   ruler: 'M3 16.5L16.5 3 21 7.5 7.5 21zM7 14.5l1.5 1.5M9.5 12l2 2M12 9.5l1.5 1.5M14.5 7l2 2',
   flag: 'M5 2h2v20H5zM7 3h12l-2.5 4.5L19 12H7z',
   note: 'M9 18.5a3 3 0 1 1-2-2.83V4.5l12-2.5v13a3 3 0 1 1-2-2.83V6.3L9 8z',
-  chat: 'M3 5.5A2.5 2.5 0 0 1 5.5 3h13A2.5 2.5 0 0 1 21 5.5v9a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.2A2.5 2.5 0 0 1 3 14.5z'
+  chat: 'M3 5.5A2.5 2.5 0 0 1 5.5 3h13A2.5 2.5 0 0 1 21 5.5v9a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.2A2.5 2.5 0 0 1 3 14.5z',
+  // coin face with an engraved rim, sitting on a short stack (filled evenodd, see EVENODD)
+  coin: 'M12 .8a7.2 7.2 0 1 0 0 14.4A7.2 7.2 0 1 0 12 .8zM12 2.6a5.4 5.4 0 1 1 0 10.8A5.4 5.4 0 1 1 12 2.6zM12 5.3a2.7 2.7 0 1 0 0 5.4A2.7 2.7 0 1 0 12 5.3zM3.8 17.6h16.4a.9.9 0 0 1 0 1.8H3.8a.9.9 0 0 1 0-1.8zM5.4 21.6h13.2a.8.8 0 0 1 0 1.6H5.4a.8.8 0 0 1 0-1.6z',
+  headphones: 'M2.6 14A9.4 9.4 0 0 1 21.4 14H19.4A7.4 7.4 0 0 0 4.6 14zM1.8 15.6A2.2 2.2 0 0 1 4 13.4h3.2v8.6H4a2.2 2.2 0 0 1-2.2-2.2zM22.2 15.6A2.2 2.2 0 0 0 20 13.4h-3.2v8.6H20a2.2 2.2 0 0 0 2.2-2.2z'
 };
+// Icons with holes: filled with the even-odd rule so inner shapes cut out.
+const EVENODD = new Set(['coin']);
 
 let grain;
 function grainPattern(ctx) {
@@ -59,8 +65,9 @@ function drawIcon(ctx, name, cx, cy, size, fill, shadow) {
   ctx.translate(cx - size / 2, cy - size / 2);
   ctx.scale(s, s);
   ctx.lineWidth = 1.6; ctx.lineJoin = ctx.lineCap = 'round';
-  ctx.save(); ctx.translate(.9, .9); ctx.fillStyle = shadow; ctx.strokeStyle = shadow; ctx.fill(p); ctx.stroke(p); ctx.restore();
-  ctx.fillStyle = fill; ctx.strokeStyle = fill; ctx.fill(p); ctx.stroke(p);
+  const rule = EVENODD.has(name) ? 'evenodd' : 'nonzero';
+  ctx.save(); ctx.translate(.9, .9); ctx.fillStyle = shadow; ctx.strokeStyle = shadow; ctx.fill(p, rule); ctx.stroke(p); ctx.restore();
+  ctx.fillStyle = fill; ctx.strokeStyle = fill; ctx.fill(p, rule); ctx.stroke(p);
   ctx.restore();
 }
 
@@ -107,35 +114,42 @@ function decor(ctx, W, H, theme, seed) {
   ctx.restore();
 }
 
-// Text block; returns height used. Shrinks until it fits.
+// Text block; returns height used. Shrinks until it fits; empty lines take no room.
+const has = (v) => v != null && String(v).trim() !== '';
 function textBlock(ctx, spec, x, top, maxW, maxH) {
   const t = spec.theme;
-  for (let k = 1; k >= .6; k -= .05) {
+  const lines = (txt, w) => has(txt) ? wrap(ctx, txt, w) : [];
+  // Real texts fit by ~.8; the floor only matters for unusually long ones.
+  for (let k = 1; k >= .5; k -= .05) {
     const items = [];
     let y = 0;
     ctx.font = `700 ${34 * k}px ${TYPE}`;
-    for (const l of wrap(ctx, spec.kicker.toUpperCase(), maxW)) { items.push(['kicker', l, y += 34 * k * 1.3]); }
+    for (const l of lines(spec.kicker && spec.kicker.toUpperCase(), maxW)) { items.push(['kicker', l, y += 34 * k * 1.3]); }
     let bigSize = 250 * k;
     ctx.font = `700 ${bigSize}px ${DISPLAY}`;
     while (ctx.measureText(spec.big).width > maxW && bigSize > 60) { bigSize -= 6; ctx.font = `700 ${bigSize}px ${DISPLAY}`; }
     items.push(['big', spec.big, y += bigSize * 1.02, bigSize]);
     y += bigSize * .08;
     ctx.font = `600 ${44 * k}px ${BODY}`;
-    for (const l of wrap(ctx, spec.unit, maxW)) items.push(['unit', l, y += 44 * k * 1.25]);
-    y += 30 * k;
+    const units = lines(spec.unit, maxW);
+    for (const l of units) items.push(['unit', l, y += 44 * k * 1.25]);
+    if (units.length) y += 30 * k;
     const shockFont = `500 ${44 * k}px ${BODY}`;
-    if (spec.quote) {
+    if (spec.quote && has(spec.shock)) {
       const hs = 84 * k, hh = handHeight(ctx, spec.shock, hs, maxW);
       items.push(['quote', spec.shock, y + hs, hs]); y += hh + 20 * k;
-    } else {
+    } else if (has(spec.shock)) {
       ctx.font = shockFont;
-      for (const l of wrap(ctx, spec.shock, maxW)) items.push(['shock', l, y += 44 * k * 1.25]);
+      for (const l of lines(spec.shock, maxW)) items.push(['shock', l, y += 44 * k * 1.25]);
     }
-    y += 34 * k;
-    const cs = 64 * k, ch = handHeight(ctx, spec.quote ? `— ${spec.conn}` : spec.conn, cs, maxW);
-    items.push(['conn', spec.quote ? `— ${spec.conn}` : spec.conn, y + cs * .85, cs]);
-    y += ch;
-    if (y <= maxH || k <= .61) {
+    if (has(spec.conn)) {
+      y += 34 * k;
+      const conn = spec.quote ? `— ${spec.conn}` : spec.conn;
+      const cs = 64 * k, ch = handHeight(ctx, conn, cs, maxW);
+      items.push(['conn', conn, y + cs * .85, cs]);
+      y += ch;
+    }
+    if (y <= maxH || k <= .51) {
       for (const it of items) {
         const [kind, text, yy] = it;
         ctx.fillStyle = t.ink;
@@ -161,6 +175,11 @@ export function renderCard(spec, photo, format, index, title) {
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const ctx = c.getContext('2d');
+  // The invitation page has no stats: draw it as its own caderneta page in this format.
+  if (spec.obj?.kind === 'cta' || !spec.theme) {
+    drawCtaPage(ctx, 99, { ...(spec.cad || {}), page: index + 1 }, W, H);
+    return c;
+  }
   const t = spec.theme;
   const [gl, ga] = gridFor(t.bg);
   paper(ctx, W, H, t.bg, gl, ga);
@@ -207,8 +226,8 @@ export function renderCard(spec, photo, format, index, title) {
 
   cadHeader(ctx, W, `${spec.cad?.headerText || 'Caderneta'} · ${title}`, index + 1, t.ink);
   const top = photoTop + photoH + (story ? 30 : 10);
-  textBlock(ctx, spec, 72, top, W - 144, H - top - 130);
-  cadFooter(ctx, W, H, t.ink, isDark(t.bg) ? PAL.coral : PAL.coralDeep);
+  textBlock(ctx, spec, 72, top, W - 144, H - top - 150);
+  cadFooter(ctx, W, H, t.ink, isDark(t.bg) ? PAL.coral : PAL.coralDeep, t.bg);
   return c;
 }
 
@@ -230,6 +249,7 @@ export function renderSummary(cards, photos, format, info) {
 
   // collage
   const tiles = photos.slice(0, 6);
+  const withTheme = cards.filter(cd => cd.theme && cd.icon);
   const n = story ? 6 : 3;
   const cols = 3, rows = Math.ceil(n / cols);
   const gx = 72, gw = W - 144, gap = 18;
@@ -238,7 +258,8 @@ export function renderSummary(cards, photos, format, info) {
   const gy = y - 10;
   for (let i = 0; i < n; i++) {
     const x = gx + (i % cols) * (tw + gap), yy = gy + Math.floor(i / cols) * (th + gap);
-    const card = cards[(i + 2) % cards.length];
+    const card = withTheme[(i + 2) % withTheme.length];
+    if (!card) continue;
     ctx.save();
     rr(ctx, x, yy, tw, th, 22); ctx.clip();
     ctx.fillStyle = card.theme.bg === t.bg ? '#2E2966' : card.theme.bg; ctx.fillRect(x, yy, tw, th);
@@ -251,7 +272,7 @@ export function renderSummary(cards, photos, format, info) {
   // top 3 stats as colored rows
   const rowH = story ? 150 : 118;
   for (const s of info.stats.slice(0, story ? 4 : 3)) {
-    if (y + rowH > H - 120) break;
+    if (y + rowH > H - 150) break;
     const th2 = s.theme.bg === t.bg ? { bg: s.theme.accent, ink: t.bg } : s.theme;
     rr(ctx, 72, y, W - 144, rowH - 18, 26);
     ctx.fillStyle = th2.bg; ctx.fill();
@@ -264,7 +285,7 @@ export function renderSummary(cards, photos, format, info) {
     l.slice(0, 2).forEach((line, i) => ctx.fillText(line, 140 + bw, y + (rowH - 18) / 2 + 12 + (i - (Math.min(l.length, 2) - 1) / 2) * (story ? 40 : 34)));
     y += rowH;
   }
-  cadFooter(ctx, W, H, t.ink, PAL.coral);
+  cadFooter(ctx, W, H, t.ink, PAL.coral, t.bg);
   return c;
 }
 

@@ -1,9 +1,11 @@
-import { ageDays, defaultsFor, computeMetrics, PHASES, phaseOf, phaseValue, band } from './metrics.js';
-import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, compact, fmt, PALETTE } from './cards.js';
-import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js';
-import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js';
-import { musicTrack } from './music.js';
-import { zipStore } from './zip.js';
+import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=7';
+import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, compact, fmt, PALETTE } from './cards.js?v=7';
+import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=7';
+import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=7';
+import { musicTrack } from './music.js?v=7';
+import { zipStore } from './zip.js?v=7';
+import { SITE } from './caderneta.js?v=7';
+import { track } from './track.js?v=7';
 
 {
 const $ = (id) => document.getElementById(id);
@@ -11,14 +13,18 @@ const localISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(
 const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return localISO(d); };
 
 const per = (m) => m.band === 'bebe' ? 'até hoje' : 'no último ano';
+// Same totals the cards use: every hint reads computeMetrics / byPhase, never its own math.
+const wakesTotal = (m) => Math.round(m.byPhase.reduce((t, p) => t + p.days * p.v.nightWakes, 0));
+// vt: what a screen reader says for the slider value ("6 mamadas por dia")
+const pl = (v, one, many) => `${v} ${v === 1 ? one : many}`;
 const S = {
-  feedsPerDay: { k: 'feedsPerDay', label: 'Mamadas por dia', min: 2, max: 16, step: 1, unit: '', hint: (v, m) => `umas ${fmt(m.feeds)} mamadas ${per(m)}` },
-  milkCups: { k: 'milkCups', label: 'Copos ou mamadeiras de leite por dia', min: 0, max: 6, step: 1, unit: '', hint: (v, m) => `${fmt(m.milkL)} L de leite ${per(m)}` },
-  nightWakes: { k: 'nightWakes', label: 'Vezes que acorda por noite', min: 0, max: 8, step: 1, unit: 'x', hint: (v, m) => v ? `${fmt(m.windowDays * v)} despertares ${per(m)}` : 'dorme a noite toda (sortudos)' },
-  minutesPerWake: { k: 'minutesPerWake', label: 'Minutos acordados a cada vez', min: 5, max: 90, step: 5, unit: ' min', hint: (v, m) => `${fmt(m.nightHours)} h de madrugada ${per(m)}` },
-  rockMinPerNight: { k: 'rockMinPerNight', label: 'Minutos ninando andando, por noite', min: 0, max: 120, step: 5, unit: ' min', hint: (v, m) => `${fmt(m.walkKm, 1)} km andados ${per(m)}` },
-  bedMin: { k: 'rockMinPerNight', label: 'Minutos pra fazer dormir (colo, história, música)', min: 0, max: 120, step: 5, unit: ' min', hint: (v, m) => `${fmt(m.rockHours)} h fazendo dormir ${per(m)}` },
-  diapersPerDay: { k: 'diapersPerDay', label: 'Fraldas por dia', min: 0, max: 14, step: 1, unit: '', hint: (v, m) => `${fmt(m.diapers)} fraldas ${per(m)}` }
+  feedsPerDay: { k: 'feedsPerDay', label: 'Mamadas por dia', min: 2, max: 16, step: 1, unit: '', vt: (v) => `${pl(v, 'mamada', 'mamadas')} por dia`, hint: (v, m) => `umas ${fmt(m.feeds)} mamadas ${per(m)}` },
+  milkCups: { k: 'milkCups', label: 'Copos ou mamadeiras de leite por dia', min: 0, max: 6, step: 1, unit: '', vt: (v) => `${pl(v, 'copo ou mamadeira', 'copos ou mamadeiras')} por dia`, hint: (v, m) => `${fmt(m.milkL)} L de leite ${per(m)}` },
+  nightWakes: { k: 'nightWakes', label: 'Vezes que acorda por noite', min: 0, max: 8, step: 1, unit: 'x', vt: (v) => v ? `${pl(v, 'vez', 'vezes')} por noite` : 'nenhuma vez, dorme a noite toda', hint: (v, m) => v ? `${fmt(wakesTotal(m))} despertares ${per(m)}` : 'dorme a noite toda (que sorte!)' },
+  minutesPerWake: { k: 'minutesPerWake', label: 'Minutos acordados a cada vez', min: 5, max: 90, step: 5, unit: ' min', vt: (v) => `${v} minutos a cada vez`, hint: (v, m) => `${fmt(m.nightHours)} h de madrugada ${per(m)}` },
+  rockMinPerNight: { k: 'rockMinPerNight', label: 'Minutos ninando andando, por noite', min: 0, max: 120, step: 5, unit: ' min', vt: (v) => `${v} minutos por noite`, hint: (v, m) => `${fmt(m.walkKm, 1)} km andados ${per(m)}` },
+  bedMin: { k: 'rockMinPerNight', label: 'Minutos pra fazer dormir (colo, história, música)', min: 0, max: 120, step: 5, unit: ' min', vt: (v) => `${v} minutos pra fazer dormir`, hint: (v, m) => `${fmt(m.rockHours)} h fazendo dormir ${per(m)}` },
+  diapersPerDay: { k: 'diapersPerDay', label: 'Fraldas por dia', min: 0, max: 14, step: 1, unit: '', vt: (v) => `${pl(v, 'fralda', 'fraldas')} por dia`, hint: (v, m) => `${fmt(m.diapers)} fraldas ${per(m)}` }
 };
 const SLIDERS_BY_BAND = {
   bebe: ['feedsPerDay', 'nightWakes', 'minutesPerWake', 'rockMinPerNight', 'diapersPerDay'],
@@ -26,36 +32,72 @@ const SLIDERS_BY_BAND = {
   '2-3a': ['nightWakes', 'minutesPerWake', 'bedMin', 'diapersPerDay']
 };
 let SLIDERS = SLIDERS_BY_BAND.bebe.map(k => S[k]);
+// Same rule as grammar() in cards.js (kept here so this file works whatever cards.js exports).
+const gram = (sex) => sex === 'f' ? { de: 'da', o: 'a', ele: 'ela' } : sex === 'm' ? { de: 'do', o: 'o', ele: 'ele' } : { de: 'de', o: '', ele: null };
+// Links that leave the app say where they were shared (?via=), never anything about the child.
+const BASE = `https://${SITE.replace(/^https?:\/\//, '').replace(/\/$/, '')}/`;
+const viaURL = (via) => `${BASE}?via=${via}`;
+const withVia = (text, via) => text.split(`https://${SITE}`).join(viaURL(via));
+const inApp = () => /Instagram|FBAN|FBAV|LinkedInApp/i.test(navigator.userAgent || '');
+const IN_APP_MSG = 'Pra salvar o vídeo, abra no Safari ou Chrome (⋯ → Abrir no navegador)';
+const warnInApp = () => { if (inApp()) toast(IN_APP_MSG, 6000); };
 const DEFAULT_KEYS = ['feedsPerDay', 'milkCups', 'nightWakes', 'minutesPerWake', 'rockMinPerNight', 'diapersPerDay'];
 const defaultsAll = (d) => ({ milkCups: 2, ...defaultsFor(d) });
 
+// Everything about one child. caregiver is about the family, so it survives "Fazer de outro filho".
+const freshChild = () => ({
+  name: '', birth: '', sex: '', showFullDate: false, birthKg: null, birthCm: null, nowKg: null, nowCm: null, gestWeeks: null,
+  feeding: '', stillBreastfeeds: false, breastfedMonths: null, milestones: {}, phases: {},
+  song: '', songPlaysPerDay: 5, words: null, firstWord: '', quote: '', birthTime: '', wakeTime: '03:00', ...defaultsAll(0)
+});
 let state = {
   screen: 's-cover',
-  input: { name: '', birth: daysAgo(33), sex: 'm', birthKg: 3.3, birthCm: 49.5, nowKg: null, nowCm: null, feeding: 'peito', stillBreastfeeds: false, milestones: {}, phases: {}, song: '', songPlaysPerDay: 5, words: null, quote: '', birthTime: '', wakeTime: '03:00', ...defaultsAll(33) },
+  input: { caregiver: 'casal', ...freshChild() },
   touched: {}
 };
 let photos = [];          // [{url, img}]
 let built = null;         // {cards, metrics, title, urls:{story:[], feed:[]}, blobs:{...}}
 let format = 'story';
-let idx = 0, timer = 0, t0 = 0;
-const DURATION = 6500;
+let idx = 0, timer = 0, t0 = 0, pausedAt = 0;
+const DURATION = 7000;    // still images (feed format, summary)
+const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 && !matchMedia('(pointer: fine)').matches;
+const solo = () => state.input.caregiver === 'solo';
 
 const days = () => Math.max(0, ageDays(state.input.birth || localISO(new Date())));
 const fullInput = () => ({ ...state.input, days: days(), year: new Date().getFullYear() });
 const bandNow = () => band(days());
 
-function show(id) {
+function show(id, { focus = true } = {}) {
+  const changed = state.screen !== id;
+  if (changed) { clearTimeout(toastT); $('toast').style.display = 'none'; }   // a hint belongs to the screen it was shown on
   document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === id));
   state.screen = id;
   $(id).scrollTop = 0;
-  if (id !== 'stories') stopTimer();
+  if (id !== 'stories') { stopTimer(); setPaused(false); }
+  drawSteps(id);
+  // screen readers and keyboards start from the new screen's title
+  if (changed && focus) $(id).querySelector('h1, h2')?.focus({ preventScroll: true });
+}
+// Progress dots: only the steps this age really has (firsts and "do jeitinho" depend on it).
+function flow() {
+  const f = ['s-baby', 's-routine'];
+  if (availableFirsts().length) f.push('s-firsts');
+  if (bandNow() !== 'bebe') f.push('s-fav');
+  f.push('s-photos');
+  return f;
+}
+function drawSteps(id) {
+  const el = $(id).querySelector('.steps'); if (!el) return;
+  const f = flow(), at = f.indexOf(id) + 1;
+  el.innerHTML = f.map((_, j) => `<i${j < at ? ' class="on"' : ''}></i>`).join('');
+  el.setAttribute('aria-label', `Passo ${at} de ${f.length}`);
 }
 
 // ---------- Cover fan (rendered from a sample) ----------
 async function cover() {
   await fontsReady();
   // the three notebook objects, drawn at their final frame
-  const inp = { ...state.input, name: 'Theo', birth: daysAgo(33), days: 33, birthTime: '03:47', wakeTime: '03:12', ...defaultsAll(33) };
+  const inp = { ...freshChild(), caregiver: 'casal', name: 'Theo', birth: daysAgo(33), days: 33, feeding: 'misto', birthKg: 3.3, birthCm: 49.5, birthTime: '03:47', wakeTime: '03:12', ...defaultsAll(33) };
   const cards = buildCards(computeMetrics(inp), inp);
   const pick = ['pulseira', 'mamadeira', 'baba'].map(k => cards.find(c => c.obj?.kind === k)).filter(Boolean);
   const order = [pick[0], pick[1], pick[2]];
@@ -77,40 +119,132 @@ function syncBabyForm() {
   $('name').value = i.name; $('birth').value = i.birth; $('birthTime').value = i.birthTime || '';
   $('birth').max = localISO(new Date());
   $('birthKg').value = i.birthKg ?? ''; $('birthCm').value = i.birthCm ?? ''; $('nowKg').value = i.nowKg ?? ''; $('nowCm').value = i.nowCm ?? '';
+  $('gestWeeks').value = i.gestWeeks ?? ''; $('breastfedMonths').value = i.breastfedMonths ?? '';
   $(i.stillBreastfeeds ? 'bf-y' : 'bf-n').checked = true;
-  $('sex-' + i.sex).checked = true;
-  $({ peito: 'feed-p', misto: 'feed-x', formula: 'feed-f' }[i.feeding]).checked = true;
+  ['sex-f', 'sex-m', 'sex-n'].forEach(id => { $(id).checked = id === 'sex-' + i.sex; });
+  $('showFullDate').checked = !!i.showFullDate;
+  ['feed-p', 'feed-x', 'feed-f'].forEach(id => { $(id).checked = false; });
+  const feedId = { peito: 'feed-p', misto: 'feed-x', formula: 'feed-f' }[i.feeding];
+  if (feedId) $(feedId).checked = true;
   updateAge();
 }
 function updateAge() {
   const b = state.input.birth;
-  if (!b) { $('ageN').textContent = '–'; $('ageT').textContent = 'Escolha a data de nascimento'; return; }
+  const hideAll = () => { $('feedBox').hidden = $('bfBox').hidden = $('bfmBox').hidden = true; };
+  if (!b) { $('ageN').textContent = '–'; $('ageT').textContent = 'Escolha a data de nascimento'; hideAll(); return; }
   const d = ageDays(b);
-  if (d < 0) { $('ageN').textContent = '?'; $('ageT').textContent = 'Essa data ainda não chegou'; return; }
-  if (d > 365 * 3 + 1) { $('ageN').textContent = '3+'; $('ageT').textContent = 'Por enquanto o Retrinho é para crianças de até 3 anos'; return; }
+  if (d < 0) { $('ageN').textContent = '?'; $('ageT').textContent = 'Essa data ainda não chegou'; hideAll(); return; }
+  if (d > 365 * 3 + 1) { $('ageN').textContent = '3+'; $('ageT').textContent = 'Por enquanto o Retrinho é para crianças de até 3 anos'; hideAll(); return; }
   $('ageN').textContent = d < 365 ? `${d} ${d === 1 ? 'dia' : 'dias'}` : ageText(d);
   $('ageT').textContent = d < 365 ? periodTitle(Math.max(1, d)) : `${periodTitle(d)}: os últimos 12 meses`;
-  $('feedBox').hidden = band(d) !== 'bebe';
-  $('bfBox').hidden = band(d) !== '1-2a';
+  const bnd = band(d);
+  $('feedBox').hidden = bnd !== 'bebe';
+  $('bfBox').hidden = bnd !== '1-2a';
+  // asked only to children who no longer breastfeed (2-3a: the "ainda mama" question isn't asked)
+  $('bfmBox').hidden = bnd === 'bebe' || (bnd === '1-2a' && $('bf-y').checked);
 }
+// Decimal fields are plain text (inputmode="decimal"): "3,3" and "3.3" both work.
+const parseNum = (raw) => { const t = String(raw).trim().replace(/\s/g, '').replace(',', '.'); if (!/^\d+(\.\d*)?$|^\.\d+$/.test(t)) return null; const v = parseFloat(t); return Number.isFinite(v) ? v : null; };
+// Optional measurements: [id, min, max, message]. Grams typed as kg ("3300") are understood.
+const MEASURES = [
+  ['birthKg', .5, 7, 'Peso em kg, entre 0,5 e 7 (ex.: 3,3)'],
+  ['birthCm', 25, 65, 'Comprimento em cm, entre 25 e 65 (ex.: 49,5)'],
+  ['gestWeeks', 22, 44, 'Semanas entre 22 e 44 (ex.: 39)'],
+  ['nowKg', 1, 40, 'Peso em kg, entre 1 e 40 (ex.: 7,2)'],
+  ['nowCm', 35, 140, 'Altura em cm, entre 35 e 140 (ex.: 68)'],
+  ['breastfedMonths', 0, 36, 'Meses entre 0 e 36']
+];
+const measure = (id) => {
+  let v = parseNum($(id).value);
+  if (v != null && (id === 'birthKg' || id === 'nowKg') && v >= 500 && v <= 40000) v = Math.round(v) / 1000;
+  return v;
+};
 function readBaby() {
-  const num = (id) => { const v = parseFloat(String($(id).value).replace(',', '.')); return Number.isFinite(v) ? v : null; };
+  const inRange = (v, lo, hi) => v != null && v >= lo && v <= hi ? v : null;
   const i = state.input;
   i.name = $('name').value.trim();
   i.birth = $('birth').value;
   i.birthTime = $('birthTime').value;
-  i.sex = $('sex-f').checked ? 'f' : 'm';
-  i.birthKg = num('birthKg'); i.birthCm = num('birthCm'); i.nowKg = num('nowKg'); i.nowCm = num('nowCm');
-  i.feeding = $('feed-x').checked ? 'misto' : $('feed-f').checked ? 'formula' : 'peito';
+  i.sex = $('sex-f').checked ? 'f' : $('sex-m').checked ? 'm' : $('sex-n').checked ? 'n' : '';
+  i.showFullDate = $('showFullDate').checked;
+  i.birthKg = inRange(measure('birthKg'), .5, 7); i.birthCm = inRange(measure('birthCm'), 25, 65);
+  i.nowKg = inRange(measure('nowKg'), 1, 40); i.nowCm = inRange(measure('nowCm'), 35, 140);
+  i.gestWeeks = inRange(measure('gestWeeks'), 22, 44);
+  i.feeding = $('feed-p').checked ? 'peito' : $('feed-x').checked ? 'misto' : $('feed-f').checked ? 'formula' : '';
   i.stillBreastfeeds = $('bf-y').checked;
+  const bnd = i.birth ? band(Math.max(0, ageDays(i.birth))) : 'bebe';
+  i.breastfedMonths = bnd !== 'bebe' && !(bnd === '1-2a' && i.stillBreastfeeds) ? inRange(measure('breastfedMonths'), 0, 36) : null;
   // defaults follow the age unless the parent moved the slider
   const def = defaultsAll(days());
   for (const k of DEFAULT_KEYS) if (!state.touched[k]) i[k] = def[k];
   updateAge();
+  if (state.screen === 's-baby') drawSteps('s-baby');
+}
+
+// ---------- Inline errors ----------
+// The message sits under the field; the field says it's invalid and points to the message.
+function setErr(id, msg) {
+  const el = $(id), errId = 'err-' + id;
+  let p = $(errId);
+  if (!p) {
+    p = document.createElement('p'); p.className = 'err'; p.id = errId;
+    const anchor = el.closest('.row') || el.closest('label.f') || el;
+    anchor.after(p);
+  }
+  p.textContent = msg; p.hidden = false;
+  el.setAttribute('aria-invalid', 'true');
+  const ids = (el.getAttribute('aria-describedby') || '').split(' ').filter(x => x && x !== errId);
+  el.setAttribute('aria-describedby', [errId, ...ids].join(' '));
+  el.querySelectorAll('input[type=radio]').forEach(r => r.setAttribute('aria-describedby', errId));
+}
+function clearErr(id) {
+  const el = $(id), p = $('err-' + id);
+  if (p) p.hidden = true;
+  el.removeAttribute('aria-invalid');
+  const ids = (el.getAttribute('aria-describedby') || '').split(' ').filter(x => x && x !== 'err-' + id);
+  if (ids.length) el.setAttribute('aria-describedby', ids.join(' ')); else el.removeAttribute('aria-describedby');
+  el.querySelectorAll('input[type=radio]').forEach(r => r.removeAttribute('aria-describedby'));
+}
+function checkBirth() {
+  const b = state.input.birth, d = b ? ageDays(b) : NaN;
+  const msg = !b ? 'Escolha a data de nascimento' : d < 0 ? 'Essa data ainda não chegou. Confira o ano.'
+    : d > 365 * 3 + 1 ? 'Por enquanto o Retrinho é para crianças de até 3 anos' : '';
+  if (msg) setErr('birth', msg); else clearErr('birth');
+  return !msg;
+}
+// Checks the first screen. Returns the elements to focus, in screen order (empty = all good).
+function validateBaby() {
+  const bad = [];
+  if (!checkBirth()) bad.push('birth');
+  if (!state.input.sex) { setErr('sexSeg', 'Escolha uma opção (pode ser "Prefiro não dizer")'); bad.push('sexSeg'); } else clearErr('sexSeg');
+  if (!$('feedBox').hidden && !state.input.feeding) { setErr('feedSeg', 'Escolha como é a alimentação'); bad.push('feedSeg'); } else clearErr('feedSeg');
+  for (const [id, lo, hi, msg] of MEASURES) {
+    const el = $(id), raw = el.value.trim();
+    const visible = !el.closest('[hidden]');
+    const v = measure(id);
+    if (visible && raw && (v == null || v < lo || v > hi)) { setErr(id, msg); bad.push(id); } else clearErr(id);
+  }
+  const order = ['sexSeg', 'birth', 'feedSeg', 'breastfedMonths', 'birthKg', 'birthCm', 'gestWeeks', 'nowKg', 'nowCm'];
+  return bad.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+}
+function focusInvalid(id) {
+  if (['birthKg', 'birthCm', 'gestWeeks', 'nowKg', 'nowCm'].includes(id)) $('moreBox').open = true;
+  const el = id.endsWith('Seg') ? ($(id).querySelector('input:checked') || $(id).querySelector('input')) : $(id);
+  el.focus({ preventScroll: true });
+  $(id).scrollIntoView({ block: 'center', behavior: reduceMotion() ? 'auto' : 'smooth' });
 }
 
 // ---------- Routine ----------
+function syncCare() {
+  const c = ['solo', 'casal', 'familia'].includes(state.input.caregiver) ? state.input.caregiver : 'casal';
+  $('care-' + c).checked = true;
+  $('routineTitle').textContent = c === 'solo' ? 'A sua rotina' : 'A rotina de vocês';
+}
+['care-solo', 'care-casal', 'care-familia'].forEach(id => $(id).addEventListener('change', () => {
+  state.input.caregiver = $(id).value; syncCare(); snap();
+}));
 function drawSliders() {
+  syncCare();
   $('wakeTime').value = state.input.wakeTime || '03:00';
   SLIDERS = SLIDERS_BY_BAND[bandNow()].map(k => S[k]);
   $('sliders').innerHTML = SLIDERS.map(s => `
@@ -134,21 +268,28 @@ function drawSliders() {
   }
   sliderText();
 }
+const feedVt = (s, v) => s.k === 'feedsPerDay' && state.input.feeding === 'formula' ? `${pl(v, 'mamadeira', 'mamadeiras')} por dia` : s.vt(v);
 const pastPhases = () => { if (bandNow() !== 'bebe') return []; const cur = phaseOf(Math.max(1, days()) - 1); return PHASES.filter(p => p.to <= cur.from); };
 const snapTo = (v, s) => Math.min(s.max, Math.max(s.min, Math.round(v / s.step) * s.step));
 function sliderText() {
   const m = computeMetrics(fullInput());
   for (const s of SLIDERS) {
     const v = state.input[s.k];
+    $('r-' + s.k).setAttribute('aria-valuetext', feedVt(s, v));
     $('o-' + s.k).textContent = v + s.unit;
     $('h-' + s.k).textContent = s.hint(v, m);
   }
+  // sleeps through the night: no "minutes awake" and no "what time" questions
+  const wakes = state.input.nightWakes > 0;
+  $('r-minutesPerWake')?.closest('.sl')?.toggleAttribute('hidden', !wakes);
+  $('wakeBox').hidden = !wakes;
   const inp = fullInput();
   for (const p of pastPhases()) {
     const own = state.input.phases[p.id] || {};
     for (const s of SLIDERS_BY_BAND.bebe.map(k => S[k])) {
       const v = snapTo(phaseValue(inp, s.k, p), s);
       $(`p-${p.id}--${s.k}`).value = v;
+      $(`p-${p.id}--${s.k}`).setAttribute('aria-valuetext', s.vt(v));
       $(`po-${p.id}--${s.k}`).textContent = v + s.unit;
     }
     const edited = Object.keys(own).length > 0;
@@ -176,12 +317,22 @@ $('sliders').addEventListener('click', (e) => {
 });
 
 // ---------- Firsts ----------
-const availableFirsts = () => MILESTONES.filter(x => x.from <= days() / 30.4375 && (bandNow() === 'bebe' || x.kid));
+// Only what makes sense for the age: not before the milestone's earliest month, and not much before
+// its average (no "first day at school" for a 7-month-old). School (no average) from 1 year.
+const MS_MARGIN = 3;
+const ageMonths = () => days() / 30.4375;
+const availableFirsts = () => {
+  const mo = ageMonths();
+  return MILESTONES.filter(x => x.from <= mo && (x.avg == null ? mo >= 12 : x.avg <= mo + Math.max(MS_MARGIN, mo * .25)) && (bandNow() === 'bebe' || x.kid));
+};
+const inWeeks = () => ageMonths() < 6;
+const WEEK = 4.345;   // weeks per month
 
 // ---------- Toddler: "Do jeitinho" ----------
 function syncFav() {
   const i = state.input;
-  $('favTitle').textContent = `Do jeitinho d${i.sex === 'f' ? 'ela' : 'ele'}`;
+  const g = gram(i.sex);
+  $('favTitle').textContent = g.ele ? `Do jeitinho d${g.ele}` : i.name ? `Do jeitinho de ${i.name}` : 'Do jeitinho da criança';
   $('song').value = i.song || ''; $('songPlaysPerDay').value = i.songPlaysPerDay ?? 5;
   $('words').value = i.words ?? ''; $('quote').value = i.quote || '';
   favText();
@@ -189,7 +340,8 @@ function syncFav() {
 function favText() {
   const v = state.input.songPlaysPerDay ?? 5;
   $('o-songPlaysPerDay').textContent = v + 'x';
-  $('h-songPlaysPerDay').textContent = state.input.song ? `${fmt(v * 365)} vezes no último ano` : 'Escreva o nome da música acima';
+  $('songPlaysPerDay').setAttribute('aria-valuetext', `${pl(v, 'vez', 'vezes')} por dia`);
+  $('h-songPlaysPerDay').textContent = state.input.song ? `${fmt(computeMetrics(fullInput()).songPlays)} vezes no último ano` : 'Escreva o nome da música acima';
 }
 ['song', 'songPlaysPerDay', 'words', 'quote'].forEach(id => $(id).addEventListener('input', () => {
   const i = state.input;
@@ -199,25 +351,45 @@ function favText() {
   favText(); snap();
 }));
 const afterFirsts = () => bandNow() === 'bebe' ? 's-photos' : 's-fav';
-function goTo(id) {
+function goTo(id, opts) {
   if (id === 's-firsts') drawFirsts();
   if (id === 's-fav') syncFav();
   if (id === 's-routine') drawSliders();
-  show(id); snap();
+  show(id, opts); snap();
 }
 function drawFirsts() {
   const ms = state.input.milestones;
-  $('firsts').innerHTML = availableFirsts().map(x => `
-    <div class="ms"><input type="checkbox" id="c-${x.id}" ${ms[x.id] != null ? 'checked' : ''} aria-label="${x.label} já aconteceu">
-    <span>${x.label}</span>
-    <input type="number" id="m-${x.id}" inputmode="decimal" step="0.5" min="0" max="36" placeholder="meses" aria-label="${x.label}: com quantos meses" value="${ms[x.id] ?? ''}"></div>`).join('');
+  const wk = inWeeks(), unit = wk ? 'semanas' : 'meses', q = wk ? 'com quantas semanas' : 'com quantos meses';
+  const avail = availableFirsts();
+  // drop answers for milestones no longer offered (e.g. the birth date changed)
+  for (const k of Object.keys(ms)) if (!avail.some(x => x.id === k)) delete ms[k];
+  $('firstsSub').textContent = `Marque o que já aconteceu e ${q}. Pode pular.`;
+  $('firsts').innerHTML = avail.map(x => {
+    const v = ms[x.id], dunno = v === 'x';
+    const shown = typeof v === 'number' ? (wk ? Math.round(v * WEEK) : Math.round(v * 2) / 2) : '';
+    return `
+    <div class="ms"><label class="msl"><input type="checkbox" id="c-${x.id}" ${v != null ? 'checked' : ''}><span>${x.label}</span></label>
+    <input type="text" class="mo" id="m-${x.id}" inputmode="decimal" maxlength="4" placeholder="${unit}" aria-label="${x.label}: ${q}" value="${String(shown).replace('.', ',')}" ${dunno ? 'disabled' : ''}>
+    <label class="nl" style="flex-basis:100%;padding-left:34px"><input type="checkbox" id="x-${x.id}" ${dunno ? 'checked' : ''}>não lembro quando</label></div>`;
+  }).join('');
+  const showWord = ageMonths() >= 9;
+  $('firstWordBox').hidden = !showWord;
+  $('firstWord').value = state.input.firstWord || '';
 }
+$('firstWord').addEventListener('input', () => { state.input.firstWord = $('firstWord').value.trim().slice(0, 30); snap(); });
 $('firsts').addEventListener('input', (e) => {
   const id = e.target.id.slice(2);
-  const c = $('c-' + id), n = $('m-' + id);
-  if (e.target === n && n.value !== '') c.checked = true;
-  const v = parseFloat(n.value);
-  if (c.checked && Number.isFinite(v)) state.input.milestones[id] = Math.min(v, days() / 30.4375);
+  const c = $('c-' + id), n = $('m-' + id), x = $('x-' + id);
+  if (!c || !n || !x) return;
+  if (e.target === n && n.value !== '') { c.checked = true; x.checked = false; }
+  if (e.target === x && x.checked) c.checked = true;
+  if (e.target === c && !c.checked) x.checked = false;
+  n.disabled = x.checked;
+  const raw = parseNum(n.value);
+  const v = raw != null ? (inWeeks() ? raw / WEEK : raw) : NaN;
+  if (c.checked && x.checked) state.input.milestones[id] = 'x';
+  else if (c.checked && Number.isFinite(v)) state.input.milestones[id] = Math.max(0, Math.min(v, ageMonths()));
+  else if (c.checked) state.input.milestones[id] = 'x';   // ticked without a month: "happened, don't remember when"
   else delete state.input.milestones[id];
   snap();
 });
@@ -243,6 +415,7 @@ $('thumbs').addEventListener('click', (e) => {
   URL.revokeObjectURL(photos[i].url); photos.splice(+i, 1); drawThumbs();
 });
 const drop = document.querySelector('.drop');
+$('dropT').textContent = isTouch ? 'Toque para escolher fotos' : 'Clique ou arraste fotos';
 drop.addEventListener('dragover', (e) => e.preventDefault());
 drop.addEventListener('drop', (e) => { e.preventDefault(); addFiles(e.dataTransfer.files); });
 
@@ -288,19 +461,27 @@ async function make() {
   await fontsReady();
   await Promise.all([renderAll(format), new Promise(r => setTimeout(r, 3400))]);
   stopLoader();
-  $('allTitle').textContent = built.headline;
+  track('generated', { band: metrics.band, cards: built.cards.length });
+  $('allTitle').textContent = appTitle(metrics, inp);
   openStories(0);
+}
+
+// Title of the results screen ("O primeiro mês do Theo", "Os primeiros 7 meses de Lia").
+function appTitle(m, inp) {
+  const g = gram(inp.sex);
+  const who = inp.name ? `${g.de} ${inp.name}` : m.band === 'bebe' ? (inp.sex === 'f' ? 'da bebê' : inp.sex === 'm' ? 'do bebê' : 'do neném') : 'de vocês';
+  return m.days < 365 ? `${periodTitle(m.days)} ${who}` : `O ${inp.year || new Date().getFullYear()} ${who}`;
 }
 
 // ---------- Loading: playful lines with a bouncing icon ----------
 function loaderLines(inp, m) {
-  const n = inp.name || (inp.sex === 'f' ? 'a bebê' : 'o bebê');
+  const n = inp.name || (inp.sex === 'f' ? 'a bebê' : inp.sex === 'm' ? 'o bebê' : '');
   if (m.band === 'bebe') return [
-    ['bottle', 'Esquentando a mamadeira…'],
+    inp.feeding === 'peito' ? ['heart', 'Contando as mamadas no peito…'] : ['bottle', 'Esquentando a mamadeira…'],
     ['diaper', 'Contando fraldas (de longe)…'],
     ['steps', 'Refazendo o caminho do corredor…'],
     ['moon', 'Revivendo as 3 da manhã…'],
-    ['zz', `Falando baixinho pra não acordar ${n}…`],
+    ['zz', n ? `Falando baixinho pra não acordar ${n}…` : 'Falando baixinho pra ninguém acordar…'],
     ['heart', 'Medindo o amor… não coube na régua'],
     ['drop', 'Secando a golfada do ombro…'],
     ['ruler', 'Conferindo se a roupa de ontem ainda serve…'],
@@ -326,7 +507,12 @@ function loader(inp, m) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let k = -1, t0 = 0, raf = 0;
   const STEP = 850;
-  const next = () => { k = (k + 1) % lines.length; t0 = performance.now(); $('genT').textContent = lines[k][1]; };
+  // the visible line changes fast; the screen reader hears at most one line every 1.6 s
+  let lastLive = -Infinity;
+  const next = () => {
+    k = (k + 1) % lines.length; t0 = performance.now(); $('genT').textContent = lines[k][1];
+    if (t0 - lastLive >= 1600) { $('genLive').textContent = lines[k][1]; lastLive = t0; }
+  };
   const draw = (now) => {
     if (now - t0 > STEP) next();
     const p = Math.max(0, Math.min(1, (now - t0) / 260));   // rAF time can predate t0
@@ -339,8 +525,12 @@ function loader(inp, m) {
     drawIcon(ctx, lines[k][0], 90, 90 + bob, 96 * pop, PALETTE.night, 'rgba(0,0,0,.18)');
     raf = requestAnimationFrame(draw);
   };
+  $('genLive').textContent = '';
   next(); raf = requestAnimationFrame(draw);
-  return () => cancelAnimationFrame(raf);
+  return () => {
+    cancelAnimationFrame(raf);
+    setTimeout(() => { $('genLive').textContent = 'Retro pronta'; }, Math.max(0, 1600 - (performance.now() - lastLive)));
+  };
 }
 
 // ---------- Stories ----------
@@ -351,12 +541,30 @@ function openStories(i) {
   $('bars').innerHTML = built.urls[format].map(() => '<i><b></b></i>').join('');
   go(i);
 }
+// The card sits above the bottom bar (Todos / Formato / Compartilhar) so the bar never covers its footer.
+// When there's room it also starts below the progress bars.
+const TOP_RESERVE = 24;
+function storyRect() {
+  const box = $('stories').getBoundingClientRect();
+  const avail = box.height - $('sbar').offsetHeight;
+  const ratio = format === 'feed' ? 1350 / 1080 : 16 / 9;
+  const full = Math.min(avail, box.width * ratio);
+  const roomy = Math.min(avail - TOP_RESERVE, box.width * ratio);
+  const useTop = roomy >= full * .92;
+  const h = useTop ? roomy : full, w = h / ratio;
+  const top = useTop ? TOP_RESERVE + Math.max(0, (avail - TOP_RESERVE - h) / 2) : Math.max(0, (avail - h) / 2);
+  return { w, h, top, left: (box.width - w) / 2 };
+}
+function placeStory(el) {
+  const r = storyRect();
+  Object.assign(el.style, { position: 'absolute', inset: 'auto', margin: '0', width: r.w + 'px', height: r.h + 'px', top: r.top + 'px', left: r.left + 'px' });
+  return r;
+}
 function fitCanvas() {
-  const cv = $('storyCv'), box = $('stories').getBoundingClientRect();
-  const h = Math.min(box.height, box.width * 16 / 9), w = h * 9 / 16, dpr = Math.min(2, devicePixelRatio || 1);
-  cv.style.width = w + 'px'; cv.style.height = h + 'px';
+  const cv = $('storyCv'), { w, h } = placeStory(cv), dpr = Math.min(2, devicePixelRatio || 1);
   if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
 }
+addEventListener('resize', () => { if (state.screen === 'stories' && built) { if (animated(idx)) { fitCanvas(); if (!timer) drawStory(idx, stillOf(idx)); } else placeStory($('storyImg')); } });
 function drawStory(i, t) {
   const cv = $('storyCv');
   fitCanvas();
@@ -367,11 +575,11 @@ function drawStory(i, t) {
 function go(i) {
   const urls = built.urls[format];
   if (!urls) return;   // that format is still being drawn
-  if (i >= urls.length) { drawGrid(); show('s-all'); return; }
+  if (i >= urls.length) { openPack(); return; }
   idx = Math.max(0, i);
   const anim = animated(idx);
   $('storyCv').hidden = !anim; $('storyImg').hidden = anim;
-  if (!anim) $('storyImg').src = urls[idx];
+  if (!anim) { $('storyImg').src = urls[idx]; placeStory($('storyImg')); }
   const label = idx < built.cards.length ? `${built.cards[idx].kicker} ${built.cards[idx].big} ${built.cards[idx].unit}` : 'Resumo da retro';
   $('storyImg').alt = label; $('storyCv').setAttribute('aria-label', label);
   [...$('bars').children].forEach((b, j) => { b.classList.toggle('done', j < idx); b.firstChild.style.width = j < idx ? '100%' : '0'; });
@@ -381,40 +589,199 @@ function startTimer() {
   stopTimer();
   const anim = animated(idx);
   if (reduceMotion()) { if (anim) drawStory(idx, stillOf(idx)); return; }
-  const D = anim ? durOf(idx) + 1 : DURATION / 1000;
-  t0 = performance.now();
+  // slow enough to read: at least 7 s, or the card's own animation + 1.5 s
+  const D = anim ? Math.max(7, durOf(idx) + 1.5) : DURATION / 1000;
+  t0 = performance.now(); pausedAt = 0;
   const tick = (now) => {
+    if (pausedAt) { timer = requestAnimationFrame(tick); return; }
     const t = (now - t0) / 1000;
     if (anim) drawStory(idx, t);
     const bar = $('bars').children[idx]?.firstChild;
     if (bar) bar.style.width = Math.min(100, t / D * 100) + '%';
-    if (t >= D) { if (idx < built.urls[format].length - 1) go(idx + 1); else stopTimer(); return; }
+    if (t >= D) { if (idx < built.urls[format].length - 1) go(idx + 1); else { stopTimer(); openPack(); } return; }
     timer = requestAnimationFrame(tick);
   };
   timer = requestAnimationFrame(tick);
 }
-function stopTimer() { cancelAnimationFrame(timer); timer = 0; }
-$('next').onclick = () => go(idx + 1);
-$('prev').onclick = () => go(idx - 1);
+function stopTimer() { cancelAnimationFrame(timer); timer = 0; pausedAt = 0; }
+// Hold to pause (finger or mouse), release to resume. A long hold doesn't count as a tap.
+// The "pausado" pill shows only on a real hold, so quick taps don't flash it.
+let pressAt = 0, longPress = false, pausePillT = 0;
+const setPaused = (on) => { clearTimeout(pausePillT); if (on) pausePillT = setTimeout(() => { if (pausedAt) $('paused').hidden = false; }, 220); else $('paused').hidden = true; };
+function pause() { if (timer && !pausedAt) { pausedAt = performance.now(); setPaused(true); } }
+function resume() { setPaused(false); if (pausedAt) { t0 += performance.now() - pausedAt; pausedAt = 0; } }
+$('stories').addEventListener('pointerdown', (e) => {
+  if (e.target.closest('.sbar')) return;
+  pressAt = performance.now(); longPress = false; pause();
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('stories').addEventListener(ev, () => {
+  if (!pressAt) return;
+  longPress = performance.now() - pressAt > 350; pressAt = 0; resume();
+}));
+$('stories').addEventListener('contextmenu', (e) => { if (!e.target.closest('.sbar')) e.preventDefault(); });
+$('next').onclick = () => { if (longPress) { longPress = false; return; } go(idx + 1); };
+$('prev').onclick = () => { if (longPress) { longPress = false; return; } go(idx - 1); };
 addEventListener('keydown', (e) => {
-  if (state.screen !== 'stories' || $('sheet').classList.contains('on')) return;
+  if (state.screen !== 'stories' || openDialog()) return;
   if (e.key === 'ArrowRight') go(idx + 1);
   if (e.key === 'ArrowLeft') go(idx - 1);
 });
-$('toAll').onclick = () => { drawGrid(); show('s-all'); };
+$('toAll').onclick = () => { if (!built?.urls[format]) return; drawGrid(); show('s-all'); };
+// Format button: an icon (tall 9:16 or squarer 4:5) with the full name for screen readers.
+function fmtButton() {
+  const st = format === 'story';
+  $('fmt').innerHTML = st
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2" width="11" height="20" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>';
+  $('fmt').setAttribute('aria-label', st ? 'Formato: Stories. Toque pra trocar pra Feed' : 'Formato: Feed. Toque pra trocar pra Stories');
+  $('fmt').title = st ? 'Formato: Stories (trocar pra Feed)' : 'Formato: Feed (trocar pra Stories)';
+}
+fmtButton();
 $('fmt').onclick = async () => {
   format = format === 'story' ? 'feed' : 'story';
-  $('fmt').textContent = format === 'story' ? 'Formato: Stories' : 'Formato: Feed';
+  fmtButton();
   if (!built.urls[format]) { stopTimer(); await renderAll(format); }
   const keep = idx; openStories(keep);
 };
 
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// What a card says, for screen readers ("Theo completou 33 dias de vida").
+const cardLabel = (i) => i < built.cards.length
+  ? [built.cards[i].kicker, built.cards[i].big, built.cards[i].unit].filter(x => x != null && x !== '').join(' ')
+  : 'Resumo da retro';
 function drawGrid() {
-  $('grid').innerHTML = built.urls[format].map((u, i) => `<button data-i="${i}" aria-label="Compartilhar card ${i + 1}"><img src="${u}" alt=""></button>`).join('');
+  $('grid').innerHTML = built.urls[format].map((u, i) => `<button data-i="${i}" aria-label="Compartilhar: ${esc(cardLabel(i))}"><img src="${u}" alt=""></button>`).join('');
+  $('oneVid').hidden = !(format === 'story' && videoType());
+  $('inAppNote').hidden = $('oneVid').hidden || !inApp();
+  if (!oneBusy) $('oneVid').textContent = built.retroVideo ? 'Ver o vídeo da retro' : 'Vídeo da retro';
+  $('phoneBox').hidden = isTouch;
 }
 $('grid').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) openSheet(+b.dataset.i); });
 $('replay').onclick = () => openStories(0);
-$('restart').onclick = () => { show('s-baby'); syncBabyForm(); };
+$('toPack').onclick = () => openPack();
+
+// ---------- Story pack: 3 best cards + the invite, in posting order ----------
+// The opening card, the strongest number and the most personal card; then the invite.
+function packPicks() {
+  const cards = built.cards, at = (id) => cards.findIndex(c => c.id === id);
+  const cta = at('cta');
+  const picks = [0];
+  const first = (ids) => ids.map(at).find(i => i > 0 && !picks.includes(i) && i !== cta);
+  const NUMBERS = ['walk', 'bed', 'milk', 'night', 'toddle', 'diaper'];
+  for (const group of [NUMBERS, PERSONAL, NUMBERS, FILLER]) {
+    if (picks.length >= 3) break;
+    const i = first(group); if (i != null) picks.push(i);
+  }
+  const best = picks.sort((a, b) => a - b);
+  return cta > 0 ? [...best, cta] : best;
+}
+async function openPack() {
+  stopTimer();
+  if (!built.urls.story) { $('packList').innerHTML = ''; show('s-pack'); await renderAll('story'); }
+  const picks = packPicks(), cta = built.cards.findIndex(c => c.id === 'cta');
+  $('packList').innerHTML = picks.map((i, j) => `<li><b aria-hidden="true">${j + 1}</b><img src="${built.urls.story[i]}" alt="${esc(cardLabel(i))}"><span>${i === cta ? 'Convite (por último)' : `Card ${j + 1}`}</span></li>`).join('');
+  $('packGo').textContent = `Postar os ${picks.length} nos stories`;
+  $('packHint').textContent = '';
+  show('s-pack');
+}
+let packBusy = false;
+$('packGo').onclick = async () => {
+  if (packBusy) return;
+  const picks = packPicks();
+  const files = picks.map((i, j) => new File([built.blobs.story[i]], `retrinho-${j + 1}.jpg`, { type: 'image/jpeg' }));
+  let canShare = false;
+  try { canShare = !!(navigator.canShare && navigator.canShare({ files })); } catch { canShare = false; }
+  if (canShare) {
+    try { await navigator.share({ files }); $('packHint').textContent = 'Pronto! Agora poste na ordem, com o convite por último.'; return; }
+    catch (err) { if (err?.name === 'AbortError') return; }
+  }
+  packBusy = true; $('packGo').disabled = true;
+  try {
+    const r = await saveOneByOne(files, $('packHint'));
+    $('packHint').textContent = r === 'saved-each' ? `${files.length} imagens salvas, na ordem de postar.`
+      : r === 'cancel' ? '' : 'Nesta visualização não dá pra salvar vários arquivos. Toque em cada card na tela de todos os cards e salve um por vez.';
+  } finally { packBusy = false; $('packGo').disabled = false; }
+};
+$('packLink').onclick = () => copyStoryLink();
+$('packBack').onclick = () => { drawGrid(); show('s-all'); };
+
+// "Fazer de outro filho": everything about this child goes, only who's in the routine stays.
+$('restart').onclick = () => openDlg('confirmSheet', 'confirmNo');
+const closeConfirm = () => closeDlg('confirmSheet');
+$('confirmNo').onclick = closeConfirm;
+$('confirmSheet').addEventListener('click', (e) => { if (e.target === $('confirmSheet')) closeConfirm(); });
+$('confirmYes').onclick = () => {
+  closeConfirm();
+  state.input = { caregiver: state.input.caregiver, ...freshChild() };
+  state.touched = {};
+  photos.forEach(p => URL.revokeObjectURL(p.url)); photos = [];
+  drawThumbs();
+  if (built) for (const f of ['story', 'feed']) (built.urls[f] || []).forEach(URL.revokeObjectURL);
+  built = null; format = 'story'; fmtButton();
+  ['song', 'words', 'quote', 'firstWord'].forEach(id => { $(id).value = ''; });
+  $('moreBox').open = false;
+  ['birth', 'sexSeg', 'feedSeg', ...MEASURES.map(x => x[0])].forEach(clearErr);
+  syncBabyForm(); show('s-baby', { focus: false }); snap();
+  $('name').focus();
+};
+
+// ---------- Desktop: send the answers to the phone ----------
+// The link carries the answers (never the photos) in the hash, which doesn't reach any server.
+const b64url = {
+  enc: (str) => { const b = new TextEncoder().encode(str); let bin = ''; b.forEach(x => { bin += String.fromCharCode(x); }); return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
+  dec: (s) => { const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/')); return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))); }
+};
+function phoneLink() {
+  const { name, birth, birthTime, sex, showFullDate, caregiver, feeding, stillBreastfeeds, birthKg, birthCm, nowKg, nowCm, gestWeeks, breastfedMonths,
+    milestones, phases, song, songPlaysPerDay, words, firstWord, quote, wakeTime } = state.input;
+  const habits = Object.fromEntries(DEFAULT_KEYS.map(k => [k, state.input[k]]));
+  const data = { name, birth, birthTime, sex, showFullDate, caregiver, feeding, stillBreastfeeds, birthKg, birthCm, nowKg, nowCm, gestWeeks, breastfedMonths,
+    milestones, phases, song, songPlaysPerDay, words, firstWord, quote, wakeTime, ...habits };
+  return `${viaURL('phone')}#r=${b64url.enc(JSON.stringify(data))}`;
+}
+// Only known keys, of the expected type and a sane size. Anything else is dropped.
+function sanitizeInput(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  const out = {};
+  const str = (k, max, re) => { const v = o[k]; if (typeof v === 'string' && v.length <= max * 2) { const c = v.replace(/[\u0000-\u001f\u007f<>]/g, ' ').trim().slice(0, max); if (!re || re.test(c) || c === '') out[k] = c; } };
+  const num = (k, lo, hi, nullable = true) => { const v = o[k]; if (v === null && nullable) out[k] = null; else if (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi) out[k] = v; };
+  const pick = (k, list) => { if (list.includes(o[k])) out[k] = o[k]; };
+  str('name', 40); str('birth', 10, /^\d{4}-\d{2}-\d{2}$/); str('birthTime', 5, /^\d{2}:\d{2}$/); str('wakeTime', 5, /^\d{2}:\d{2}$/);
+  str('song', 40); str('quote', 90); str('firstWord', 30);
+  pick('sex', ['m', 'f', 'n']); pick('caregiver', ['solo', 'casal', 'familia']); pick('feeding', ['', 'peito', 'misto', 'formula']);
+  if (typeof o.stillBreastfeeds === 'boolean') out.stillBreastfeeds = o.stillBreastfeeds;
+  if (typeof o.showFullDate === 'boolean') out.showFullDate = o.showFullDate;
+  num('birthKg', .5, 7); num('birthCm', 25, 65); num('nowKg', 1, 40); num('nowCm', 35, 140);
+  num('gestWeeks', 22, 44); num('breastfedMonths', 0, 48); num('words', 0, 5000); num('songPlaysPerDay', 0, 30, false);
+  for (const k of DEFAULT_KEYS) { const sl = Object.values(S).find(x => x.k === k); num(k, sl.min, sl.max, false); }
+  if (o.milestones && typeof o.milestones === 'object' && !Array.isArray(o.milestones)) {
+    out.milestones = {};
+    for (const m of MILESTONES) { const v = o.milestones[m.id]; if (v === 'x' || (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 40)) out.milestones[m.id] = v; }
+  }
+  if (o.phases && typeof o.phases === 'object' && !Array.isArray(o.phases)) {
+    out.phases = {};
+    for (const p of PHASES) {
+      const ph = o.phases[p.id]; if (!ph || typeof ph !== 'object') continue;
+      const keep = {};
+      for (const k of HABIT_KEYS) { const sl = Object.values(S).find(x => x.k === k); const v = ph[k]; if (typeof v === 'number' && Number.isFinite(v) && v >= sl.min && v <= sl.max) keep[k] = v; }
+      if (Object.keys(keep).length) out.phases[p.id] = keep;
+    }
+  }
+  if (!out.birth) return null;
+  const d = ageDays(out.birth);
+  return d >= 0 && d <= 365 * 3 + 1 ? out : null;
+}
+function fromHash() {
+  const m = /[#&]r=([A-Za-z0-9_-]{1,8000})/.exec(location.hash);
+  if (!m) return null;
+  history.replaceState(null, '', location.pathname + location.search);
+  try { return sanitizeInput(JSON.parse(b64url.dec(m[1]))); } catch { return null; }
+}
+$('copyPhone').onclick = async () => {
+  const link = phoneLink();
+  try { await navigator.clipboard.writeText(link); toast('Link copiado. Mande pra você mesmo'); }
+  catch { try { prompt('Copie o link:', link); } catch { toast('Não deu pra copiar aqui'); } }
+};
 
 // ---------- Video ----------
 // MP4 first (H.264 + AAC): it's what WhatsApp and Instagram take. WebM only as a last resort.
@@ -480,6 +847,94 @@ async function recordCard(i, onProgress) {
   built.videos[i] = blob;
   return blob;
 }
+// ---------- One video with the best cards ----------
+const SEG = 4.5, FADE = .35;
+const PERSONAL = ['quote', 'firstword', 'hit', 'music', 'preemie', 'breastfeed', 'firsts', 'toddle', 'vocab'];
+const FILLER = ['diaper', 'diapercost', 'heart', 'growth', 'sleep', 'kcal', 'born', 'evo', 'age'];
+function retroPicks() {
+  const cards = built.cards, at = (id) => cards.findIndex(c => c.id === id);
+  const picks = [0];
+  const add = (i) => { if (i >= 0 && !picks.includes(i) && cards[i].id !== 'cta') picks.push(i); };
+  add(at('milk'));
+  add(at('walk') >= 0 ? at('walk') : at('bed'));
+  add(at('night'));
+  for (const id of PERSONAL) { if (picks.length >= 5) break; add(at(id)); }
+  for (const id of FILLER) { if (picks.length >= 5) break; add(at(id)); }
+  const body = picks.slice(1).sort((a, b) => a - b);
+  const cta = at('cta');
+  return [0, ...body, ...(cta > 0 ? [cta] : [])];
+}
+let oneBusy = false;
+async function recordRetro(onProgress) {
+  if (built.retroVideo) return built.retroVideo;
+  const type = videoType();
+  const picks = retroPicks();
+  const D = picks.length * SEG + .4;
+  const mk = () => { const c = document.createElement('canvas'); c.width = 720; c.height = 1280; const x = c.getContext('2d'); x.setTransform(720 / 1080, 0, 0, 1280 / 1920, 0, 0); return [c, x]; };
+  const [c, ctx] = mk(), [nc, nctx] = mk();
+  c.style.cssText = 'position:fixed;left:-9999px;top:0;width:72px;height:128px';
+  document.body.appendChild(c);
+  // each card plays its own animation a bit faster, so it reaches its final frame and holds it
+  const local = (i, t) => Math.min(stillOf(i), Math.max(0, t) * stillOf(i) / (SEG - .8));
+  const drawAt = (x, j, t) => drawFrame(x, built.cards[picks[j]], local(picks[j], t), built.title, frameOpts(picks[j]));
+  drawAt(ctx, 0, 0);
+  const stream = c.captureStream(30);
+  let music = null;
+  const audioOk = !type.includes('codecs') || /mp4a|opus/.test(type);
+  if (audioCtx && audioOk) {
+    try {
+      // one continuous track for the whole video, a chime on each new card
+      music = musicTrack(audioCtx, { duration: D, seed: 'retro-' + built.title, hits: picks.slice(1).map((_, j) => (j + 1) * SEG) });
+      stream.addTrack(music.track);
+    } catch { music = null; }
+  }
+  const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 6e6, audioBitsPerSecond: 128e3 });
+  const chunks = [];
+  rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+  const stopped = new Promise(r => { rec.onstop = r; });
+  rec.start(250);
+  music?.start();
+  const start = performance.now();
+  await new Promise(res => {
+    const tick = () => {
+      const t = Math.min((performance.now() - start) / 1000, D);
+      const j = Math.min(picks.length - 1, Math.floor(t / SEG)), lt = t - j * SEG;
+      ctx.save(); ctx.globalAlpha = 1; drawAt(ctx, j, lt); ctx.restore();
+      const fadeIn = lt - (SEG - FADE);
+      if (j < picks.length - 1 && fadeIn > 0) {
+        nctx.save(); drawAt(nctx, j + 1, 0); nctx.restore();
+        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = Math.min(1, fadeIn / FADE); ctx.drawImage(nc, 0, 0); ctx.restore();
+      }
+      onProgress(t / D);
+      if (t >= D) return res();
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  rec.stop(); await stopped;
+  music?.stop();
+  stream.getTracks().forEach(t => t.stop());
+  c.remove();
+  const blob = new Blob(chunks, { type: type.split(';')[0] });
+  if (!blob.size) throw new Error('empty');
+  built.retroVideo = blob;
+  return blob;
+}
+$('oneVid').onclick = async () => {
+  if (oneBusy) return;
+  if (built.retroVideo) { openSheet(RETRO); return; }
+  wakeAudio();   // inside the tap, or the browser keeps the audio off
+  warnInApp();
+  oneBusy = true; $('oneVid').disabled = true;
+  try {
+    await recordRetro((k) => { $('oneVid').textContent = `Gravando o vídeo da retro… ${Math.round(k * 100)}%`; });
+    $('oneVid').textContent = 'Ver o vídeo da retro';
+    openSheet(RETRO);
+  } catch {
+    toast(inApp() ? IN_APP_MSG : 'Não deu pra gravar o vídeo neste aparelho. Os cards continuam disponíveis.', 5000);
+    $('oneVid').textContent = 'Vídeo da retro';
+  } finally { oneBusy = false; $('oneVid').disabled = false; }
+};
 const videoExt = (b) => b.type.includes('mp4') ? 'mp4' : 'webm';
 const webmNote = 'Este navegador só grava vídeo em WebM, que o WhatsApp e o Instagram às vezes recusam. Se não subir, use a imagem.';
 
@@ -499,6 +954,8 @@ async function deliver(files, zipName) {
     try { await navigator.share({ files }); return 'shared'; }
     catch (err) { if (err?.name === 'AbortError') return 'cancel'; }
   }
+  // Phones can't open a .zip easily (Android especially): save the files one by one.
+  if (isTouch) return saveOneByOne(files);
   const zip = new Blob([zipStore(await Promise.all(files.map(async f => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }))))], { type: 'application/zip' });
   if (downloads) {
     try { await downloads.save({ filename: zipName, data: zip }); return 'saved'; }
@@ -506,6 +963,23 @@ async function deliver(files, zipName) {
   }
   if (topLevel) { anchorSave(zip, zipName); return 'saved'; }
   return 'blocked';
+}
+const wait = (ms) => new Promise(r => setTimeout(r, ms));
+async function saveOneByOne(files, hintEl = $('bulkHint')) {
+  if (!downloads && !topLevel) return 'blocked';
+  for (let i = 0; i < files.length; i++) {
+    hintEl.textContent = `Salvando ${i + 1} de ${files.length}…`;
+    if (downloads) {
+      try { await downloads.save({ filename: files[i].name, data: files[i] }); }
+      catch (err) {
+        if (err?.code === 'declined') return 'cancel';
+        if (err?.code === 'rate_limited') { await wait(1500); i--; continue; }
+        return 'blocked';
+      }
+    } else anchorSave(files[i], files[i].name);
+    await wait(900);   // browsers drop downloads fired back to back
+  }
+  return 'saved-each';
 }
 function openBulk() {
   bulkFiles = null;
@@ -518,10 +992,9 @@ function openBulk() {
   $('bulkHint').textContent = format === 'story'
     ? 'As imagens saem na hora. Os vídeos são gravados um por um, com música: deixe esta tela aberta.'
     : 'Formato Feed: só imagens. Pra vídeos, troque para Stories.';
-  $('bulkSheet').classList.add('on');
-  $('bulkClose').focus();
+  openDlg('bulkSheet', 'bulkClose');
 }
-function closeBulk() { if (!bulkBusy) $('bulkSheet').classList.remove('on'); }
+function closeBulk() { if (!bulkBusy) closeDlg('bulkSheet'); }
 function ready(files, what) {
   bulkFiles = files;
   $('bulkGo').hidden = false;
@@ -532,13 +1005,14 @@ $('bulk').onclick = openBulk;
 $('bulkClose').onclick = closeBulk;
 $('bulkSheet').addEventListener('click', (e) => { if (e.target === $('bulkSheet')) closeBulk(); });
 $('bulkImg').onclick = () => {
-  const files = built.blobs[format].map((b, i) => new File([b], `${baseName(i)}-${format}.jpg`, { type: 'image/jpeg' }));
+  const files = built.blobs[format].map((b, i) => new File([b], imgName(i, format), { type: 'image/jpeg' }));
   $('bulkHint').textContent = 'Imagens prontas.';
   ready(files, 'imagens');
 };
 $('bulkVid').onclick = async () => {
   if (bulkBusy) return;
   wakeAudio();
+  warnInApp();
   bulkBusy = true; $('bulkImg').disabled = $('bulkVid').disabled = true; $('bulkGo').hidden = true;
   const n = built.cards.length, files = [];
   try {
@@ -558,19 +1032,25 @@ $('bulkVid').onclick = async () => {
 };
 $('bulkGo').onclick = async () => {
   if (!bulkFiles) return;
-  const r = await deliver(bulkFiles, `retrinho-${baseName(0).replace(/^retrinho-|-1$/g, '')}.zip`);
-  if (r === 'shared' || r === 'saved') { toast(r === 'shared' ? 'Pronto!' : 'Arquivo .zip salvo'); closeBulk(); }
+  const r = await deliver(bulkFiles, 'retrinho.zip');
+  if (r === 'shared' || r === 'saved' || r === 'saved-each') {
+    toast(r === 'shared' ? 'Pronto!' : r === 'saved' ? 'Arquivo .zip salvo' : `${bulkFiles.length} arquivos salvos`);
+    closeBulk();
+  }
   else if (r === 'blocked') $('bulkHint').textContent = 'Nesta visualização não dá pra salvar vários arquivos. Abra a retro no navegador do celular, ou salve um card por vez.';
 };
 
 // ---------- Share sheet ----------
 let sheetI = 0, downloads = null, sheetVideo = null, busy = false;
-const baseName = (i) => `retrinho-${(state.input.name || 'bebe').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-')}-${i + 1}`;
+const RETRO = -1;   // sheetI for the single video with all the best cards
+// File names never carry the child's name: retrinho-1.jpg, retrinho-1-feed.jpg, retrinho-retro.mp4
+const baseName = (i) => i === RETRO ? 'retrinho-retro' : `retrinho-${i + 1}`;
+const imgName = (i, f) => `${baseName(i)}${f === 'feed' ? '-feed' : ''}.jpg`;
 function current() {
   if (sheetVideo) {
     return { blob: sheetVideo, name: `${baseName(sheetI)}.${videoExt(sheetVideo)}`, type: sheetVideo.type, what: 'Vídeo' };
   }
-  return { blob: built.blobs[format][sheetI], name: `${baseName(sheetI)}-${format}.jpg`, type: 'image/jpeg', what: 'Imagem' };
+  return { blob: built.blobs[format][sheetI], name: imgName(sheetI, format), type: 'image/jpeg', what: 'Imagem' };
 }
 function sheetButtons() {
   const c = current();
@@ -581,34 +1061,75 @@ function sheetButtons() {
   $('doShare').textContent = sheetVideo ? 'Compartilhar vídeo' : 'Compartilhar';
   $('doSave').hidden = !(downloads || topLevel);
   $('doSave').textContent = sheetVideo ? 'Salvar vídeo' : 'Salvar imagem';
-  $('doVideo').hidden = !!sheetVideo || !animated(sheetI) || !videoType();
+  $('doVideo').hidden = !!sheetVideo || sheetI === RETRO || !animated(sheetI) || !videoType();
+  $('doWa').textContent = canShare ? 'Enviar no WhatsApp' : 'Mandar no WhatsApp (com o link)';
   $('sheetHint').textContent = sheetVideo
-    ? (!isMp4() ? webmNote : canShare || downloads || topLevel ? 'Vídeo pronto, com música. Toque no vídeo pra ouvir.' : 'Vídeo pronto pra ver aqui. Nesta visualização não dá pra salvar vídeo; a imagem continua disponível.')
-    : 'No celular, toque e segure a imagem pra salvar ou compartilhar.';
+    ? (!isMp4() ? webmNote : canShare || downloads || topLevel ? 'Vídeo pronto, com música.' : 'Vídeo pronto pra ver aqui. Nesta visualização não dá pra salvar vídeo; a imagem continua disponível.')
+    : isTouch ? 'Toque e segure a imagem pra salvar ou compartilhar.' : 'Salve a imagem e mande pro celular pra postar nos stories.';
+}
+// No native controls over the card: a tap toggles the sound, a small pill says so.
+let vhintT = 0;
+function vhint(text, keep) {
+  clearTimeout(vhintT);
+  $('vhint').textContent = text; $('vhint').hidden = false;
+  if (!keep) vhintT = setTimeout(() => { $('vhint').hidden = true; }, 1300);
 }
 function showSheetVideo() {
   const v = $('sheetVid');
   if (v.src) { URL.revokeObjectURL(v.src); v.removeAttribute('src'); }
-  v.hidden = !sheetVideo; $('sheetImg').hidden = !!sheetVideo;
-  if (sheetVideo) { v.src = URL.createObjectURL(sheetVideo); v.play().catch(() => {}); }
+  $('vwrap').hidden = !sheetVideo; $('sheetImg').hidden = !!sheetVideo;
+  if (sheetVideo) { v.muted = true; v.src = URL.createObjectURL(sheetVideo); v.play().catch(() => {}); vhint('toque pra ouvir', true); }
 }
+$('vwrap').addEventListener('click', () => {
+  const v = $('sheetVid');
+  v.muted = !v.muted;
+  if (!v.muted) { v.currentTime = 0; v.play().catch(() => {}); vhint('som ligado'); } else vhint('toque pra ouvir', true);
+});
 function openSheet(i) {
   stopTimer();
   sheetI = i;
-  sheetVideo = format === 'story' ? built.videos[i] || null : null;
+  sheetVideo = i === RETRO ? built.retroVideo : format === 'story' ? built.videos[i] || null : null;
   showSheetVideo();
-  $('sheetImg').src = built.urls[format][i];
-  $('capText').textContent = caption(built.metrics, state.input);
+  if (i !== RETRO) $('sheetImg').src = built.urls[format][i];
+  $('capText').textContent = capFor('story');
   $('doVideo').textContent = 'Gerar vídeo animado';
   sheetButtons();
-  $('sheet').classList.add('on');
-  $('sheetClose').focus();
+  openDlg('sheet', 'sheetClose');
 }
 function closeSheet() {
   if (busy) return;
-  $('sheet').classList.remove('on');
+  closeDlg('sheet');
   if (state.screen === 'stories') startTimer();
 }
+
+// ---------- Dialogs: focus stays inside while open and goes back to the opener on close ----------
+const DIALOGS = ['sheet', 'bulkSheet', 'confirmSheet'];
+const openers = {};
+const openDialog = () => DIALOGS.map($).find(d => d.classList.contains('on')) || null;
+function openDlg(id, focusId) {
+  const a = document.activeElement;
+  if (!$(id).contains(a)) openers[id] = a;
+  $(id).classList.add('on');
+  $(focusId).focus();
+}
+function closeDlg(id) {
+  if (!$(id).classList.contains('on')) return;
+  $(id).classList.remove('on');
+  const back = openers[id]; openers[id] = null;
+  if (back && back.isConnected && back.offsetParent !== null) back.focus({ preventScroll: true });
+}
+const focusables = (root) => [...root.querySelectorAll('button, a[href], input, textarea, select, video, [tabindex]:not([tabindex="-1"])')]
+  .filter(el => !el.disabled && !el.closest('[hidden]') && el.offsetParent !== null);
+addEventListener('keydown', (e) => {
+  const d = openDialog(); if (!d) return;
+  if (e.key === 'Tab') {
+    const f = focusables(d); if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (!d.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+    else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+});
 $('share').onclick = () => openSheet(idx);
 $('sheetClose').onclick = closeSheet;
 $('sheet').addEventListener('click', (e) => { if (e.target === $('sheet')) closeSheet(); });
@@ -616,10 +1137,12 @@ addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if ($('bulkSheet').classList.contains('on')) closeBulk();
   else if ($('sheet').classList.contains('on')) closeSheet();
+  else if ($('confirmSheet').classList.contains('on')) closeConfirm();
 });
 $('doVideo').onclick = async () => {
   if (busy) return;
   wakeAudio();
+  warnInApp();
   busy = true; $('doVideo').disabled = true;
   try {
     sheetVideo = await recordCard(sheetI, (k) => { $('doVideo').textContent = `Gravando vídeo… ${Math.round(k * 100)}%`; });
@@ -635,7 +1158,7 @@ $('doVideo').onclick = async () => {
 $('doShare').onclick = async () => {
   const c = current();
   const file = new File([c.blob], c.name, { type: c.type });
-  try { await navigator.share({ files: [file], text: caption(built.metrics, state.input) }); }
+  try { await navigator.share({ files: [file], text: capFor('story') }); }
   catch (err) { if (err?.name !== 'AbortError') toast(sheetVideo ? 'Não deu pra compartilhar o vídeo aqui.' : 'Não deu pra abrir o compartilhar aqui. Segure a imagem pra salvar.'); }
 };
 $('doSave').onclick = async () => {
@@ -648,14 +1171,37 @@ $('doSave').onclick = async () => {
     $('doSave').hidden = true; toast(sheetVideo ? 'Não deu pra salvar o vídeo aqui' : 'Segure a imagem pra salvar');
   }
 };
+// WhatsApp: the file through the phone's share sheet when possible; otherwise a wa.me link with the caption.
+$('doWa').onclick = async () => {
+  const c = current(), text = capFor('wa');
+  const file = new File([c.blob], c.name, { type: c.type });
+  let canShare = false;
+  try { canShare = !!(navigator.canShare && navigator.canShare({ files: [file] })); } catch { canShare = false; }
+  if (canShare) {
+    try { await navigator.share({ files: [file], text }); return; }
+    catch (err) { if (err?.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a');
+  a.href = `https://wa.me/?text=${encodeURIComponent(text)}`; a.target = '_blank'; a.rel = 'noopener noreferrer';
+  document.body.appendChild(a); a.click(); a.remove();
+  if (!canShare) toast(`Salve o ${c.what === 'Vídeo' ? 'vídeo' : 'card'} e anexe na conversa`);
+};
+// The caption ends with the site's address; tag it with where it's going.
+const capFor = (via) => withVia(caption(built.metrics, state.input), via);
+async function copyStoryLink() {
+  const link = viaURL('story');
+  try { await navigator.clipboard.writeText(link); toast('Link copiado. No story: figurinha → Link → colar'); }
+  catch { toast(`Link: ${link}`, 5000); }
+}
+$('doLink').onclick = copyStoryLink;
 $('doCopy').onclick = async () => {
-  try { await navigator.clipboard.writeText(caption(built.metrics, state.input)); toast('Legenda copiada'); }
+  try { await navigator.clipboard.writeText(capFor('story')); toast('Legenda copiada'); }
   catch { toast('Selecione o texto da legenda pra copiar'); }
 };
 let toastT;
-function toast(msg) {
+function toast(msg, ms = 2200) {
   $('toast').textContent = msg; $('toast').style.display = 'block';
-  clearTimeout(toastT); toastT = setTimeout(() => { $('toast').style.display = 'none'; }, 2200);
+  clearTimeout(toastT); toastT = setTimeout(() => { $('toast').style.display = 'none'; }, ms);
 }
 
 // ---------- Navigation ----------
@@ -668,26 +1214,33 @@ document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => {
   const to = BACK[state.screen]();
   if (to === 's-cover' || to === 's-baby') { show(to); snap(); } else goTo(to);
 });
-$('go').onclick = () => { show('s-baby'); syncBabyForm(); snap(); };
+$('go').onclick = () => { syncBabyForm(); show('s-baby'); snap(); };
 $('demo').onclick = () => {
-  state.input = { ...state.input, name: 'Theo', birth: daysAgo(33), sex: 'm', birthKg: 3.3, birthCm: 49.5, nowKg: null, nowCm: null, feeding: 'peito', milestones: { sorriso: 1 }, phases: {}, song: '', words: null, quote: '', birthTime: '03:47', wakeTime: '03:12', ...defaultsAll(33) };
+  state.input = { ...freshChild(), caregiver: 'casal', name: 'Theo', birth: daysAgo(33), sex: 'm', birthKg: 3.3, birthCm: 49.5, nowKg: null, nowCm: null, gestWeeks: null,
+    feeding: 'peito', milestones: { sorriso: 1 }, phases: {}, birthTime: '03:47', wakeTime: '03:12', ...defaultsAll(33) };
   state.touched = {};
   make();
 };
 $('demo2').onclick = () => {
   const d = 2 * 365 + 40;
-  state.input = { ...state.input, name: 'Bia', birth: daysAgo(d), sex: 'f', birthKg: 3.2, birthCm: 49, nowKg: 12.6, nowCm: 89, birthTime: '14:20', wakeTime: '02:40', feeding: 'peito', stillBreastfeeds: false,
-    milestones: { passos: 12, correr: 17, frase: 22 }, phases: {}, song: 'Ciranda Cirandinha', songPlaysPerDay: 6, words: 320,
+  state.input = { ...freshChild(), caregiver: 'casal', name: 'Bia', birth: daysAgo(d), sex: 'f', birthKg: 3.2, birthCm: 49, nowKg: 12.6, nowCm: 89, gestWeeks: 39,
+    birthTime: '14:20', wakeTime: '02:40', feeding: 'peito', stillBreastfeeds: false, breastfedMonths: 14,
+    milestones: { passos: 12, correr: 17, frase: 22 }, phases: {}, song: 'Ciranda Cirandinha', songPlaysPerDay: 6, words: 320, firstWord: 'auau',
     quote: 'Mamãe, o sol foi dormir na casa dele?', ...defaultsAll(d) };
   state.touched = {};
   make();
 };
-['name', 'birth', 'birthTime', 'birthKg', 'birthCm', 'nowKg', 'nowCm', 'sex-m', 'sex-f', 'feed-p', 'feed-x', 'feed-f', 'bf-y', 'bf-n'].forEach(id => $(id).addEventListener('input', () => { readBaby(); snap(); }));
+['name', 'birth', 'birthTime', 'birthKg', 'birthCm', 'nowKg', 'nowCm', 'gestWeeks', 'breastfedMonths', 'sex-m', 'sex-f', 'sex-n', 'feed-p', 'feed-x', 'feed-f', 'bf-y', 'bf-n', 'showFullDate'].forEach(id => $(id).addEventListener('input', () => { readBaby(); snap(); }));
 $('birth').addEventListener('change', () => { readBaby(); snap(); });
+// An error goes away as soon as the parent fixes that field.
+['sex-m', 'sex-f', 'sex-n'].forEach(id => $(id).addEventListener('change', () => clearErr('sexSeg')));
+['feed-p', 'feed-x', 'feed-f'].forEach(id => $(id).addEventListener('change', () => clearErr('feedSeg')));
+$('birth').addEventListener('change', () => { if ($('birth').getAttribute('aria-invalid')) checkBirth(); });
+MEASURES.forEach(([id]) => $(id).addEventListener('input', () => clearErr(id)));
 $('next1').onclick = () => {
   readBaby();
-  const d = state.input.birth ? ageDays(state.input.birth) : -1;
-  if (d < 0 || d > 365 * 3 + 1) { $('birth').focus(); toast(d < 0 ? 'Confira a data de nascimento' : 'Por enquanto, só até 3 anos'); return; }
+  const bad = validateBaby();
+  if (bad.length) { focusInvalid(bad[0]); return; }
   drawSliders(); show('s-routine'); snap();
 };
 $('next2').onclick = () => goTo(availableFirsts().length ? 's-firsts' : afterFirsts());
@@ -697,13 +1250,32 @@ $('make').onclick = make;
 
 // ---------- Keep progress across page reloads (no photos) ----------
 function snap() { window.claude?.hot?.snapshot?.(() => ({ screen: state.screen, input: state.input, touched: state.touched })); }
+// Anonymous counts of a few buttons (see js/track.js): the button's role only, nothing it carries.
+const CLICKS = { go: 'start', demo: 'demo', demo2: 'demo', make: 'make', toPack: 'pack_open', packGo: 'pack_post', packLink: 'link_copied', doLink: 'link_copied',
+  copyPhone: 'phone_link', oneVid: 'retro_video', doVideo: 'card_video', doShare: 'card_share', doSave: 'card_save', doWa: 'whatsapp', doCopy: 'caption_copied',
+  bulkGo: 'download_all', restart: 'another_child' };
+document.addEventListener('click', (e) => { const b = e.target.closest?.('button'); if (b && CLICKS[b.id]) track(CLICKS[b.id], b.id === 'demo2' ? { which: '2anos' } : b.id === 'demo' ? { which: '1mes' } : {}); }, true);
+
 function start(saved) {
+  track('visit');
+  // Opened from someone's story or WhatsApp: a short line on the cover says what this is.
+  const via = new URLSearchParams(location.search).get('via');
+  $('viaLine').hidden = !(via === 'story' || via === 'wa');
+  const shared = fromHash();
+  if (shared) {
+    // opened from "Copiar link pro celular": same answers, straight to the retro
+    state.input = { ...freshChild(), caregiver: 'casal', sex: 'n', ...shared, milestones: shared.milestones || {}, phases: shared.phases || {} };
+    state.touched = Object.fromEntries(DEFAULT_KEYS.filter(k => k in shared).map(k => [k, true]));
+    syncBabyForm(); drawThumbs(); cover();
+    make();
+    return;
+  }
   if (saved?.input) {
     state.input = { ...state.input, ...saved.input, phases: saved.input.phases || {} };
     state.touched = saved.touched || {};
     const scr = ['s-baby', 's-routine', 's-firsts', 's-fav', 's-photos'].includes(saved.screen) ? saved.screen : 's-cover';
     syncBabyForm();
-    if (scr === 's-cover' || scr === 's-baby') show(scr); else goTo(scr);
+    if (scr === 's-cover' || scr === 's-baby') show(scr, { focus: false }); else goTo(scr, { focus: false });
   }
   drawThumbs();
   cover();

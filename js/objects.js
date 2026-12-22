@@ -1,16 +1,25 @@
 // "Caderneta" cards: each card is a real object of the first year, drawn on squared paper,
 // with the baby narrating in pen. drawObjectCard(ctx, kind, t, data, photo) for t in seconds.
 import { HAND, TYPE, NUM, SANS, PAL as C, clamp, seg, outCubic, outBack, countUp, wrapText as wrap,
-  paper as paperWH, hand, label, cadHeader, cadFooter, tape } from './caderneta.js';
+  paper as paperWH, hand, label, cadHeader, cadFooter, tape, wordmark, typed, SITE } from './caderneta.js?v=7';
 
 const rr = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
 export const W = 1080, H = 1920;
 export const OBJ_DURATION = 6;
+// Kinds that run shorter or longer than OBJ_DURATION.
+const OBJ_DURS = { cta: 5 };
+export const objDuration = (kind) => OBJ_DURS[kind] ?? OBJ_DURATION;
 // Moments worth a chime in the music, per object.
-export const OBJ_HITS = { pulseira: [1.4, 3.1], mamadeira: [3.0, 4.6], baba: [2.8, 3.8] };
+export const OBJ_HITS = { pulseira: [1.4, 3.1], mamadeira: [3.0, 4.6], gota: [3.0, 4.6], baba: [2.8, 3.8], cta: [1.4, 2.8] };
 const paper = (ctx, bg, line, a) => paperWH(ctx, W, H, bg, line, a);
-const header = (ctx, d, ink, k) => cadHeader(ctx, W, d.headerText, d.page, ink, k);
-const footer = (ctx, ink, accent) => cadFooter(ctx, W, H, ink, accent);
+// Header is on the page from the first frame, so a card never opens on an empty sheet.
+const header = (ctx, d, ink, t) => cadHeader(ctx, W, d.headerText || 'Caderneta', d.page, ink, .6 + .4 * seg(t, 0, .2));
+const footer = (ctx, ink, accent, bg) => cadFooter(ctx, W, H, ink, accent, bg);
+// '' / '—' / null: not informed. The band then shows an empty form blank instead of a dash.
+const blank = (v) => v == null || /^[\s—–-]*$/.test(String(v));
+const BLANK = '______';
+// Same rule as grammar() in cards.js: 'n' (or unknown) reads neutral, "de Lia".
+const DE = { f: 'da', m: 'do' };
 const sign = (d) => d.sign ? ` — ${d.sign}` : '';
 function cover(ctx, img, x, y, w, h) {
   const iw0 = img.naturalWidth || img.width, ih0 = img.naturalHeight || img.height;
@@ -22,7 +31,7 @@ function cover(ctx, img, x, y, w, h) {
 // ---------- 1. Pulseira da maternidade ----------
 function pulseira(ctx, t, d, photo) {
   paper(ctx, C.cream, C.sky, .55);
-  header(ctx, d, C.ink, seg(t, 0, .4));
+  header(ctx, d, C.ink, t);
 
   // no photo: the inked footprints from the maternity souvenir
   if (!photo) {
@@ -34,17 +43,17 @@ function pulseira(ctx, t, d, photo) {
       [[-58, -138, 30], [-8, -158, 24], [34, -150, 21], [66, -128, 18], [88, -98, 15]].forEach(([tx, ty, r]) => { ctx.beginPath(); ctx.arc(tx, ty, r, 0, 7); ctx.fill(); });
       ctx.restore();
     };
-    foot(400, 600, -1, outBack(seg(t, .2, .6)));
-    foot(680, 560, 1, outBack(seg(t, .5, .9)));
+    foot(400, 600, -1, .3 + .7 * outBack(seg(t, 0, .35)));
+    foot(680, 560, 1, .3 + .7 * outBack(seg(t, .15, .5)));
     ctx.globalAlpha = seg(t, .9, 1.3);
-    hand(ctx, d.sign ? `pezinho d${d.sex === 'f' ? 'a' : 'o'} ${d.sign}, ${d.birthShort}` : `pezinho, ${d.birthShort}`, 300, 920, 58, C.pen, seg(t, .9, 1.6), 600);
+    hand(ctx, (d.sign ? `pezinho ${DE[d.sex] || 'de'} ${d.sign}` : 'pezinho') + (d.birthShort ? `, ${d.birthShort}` : ''), 300, 920, 58, C.pen, seg(t, .9, 1.6), 600);
     ctx.globalAlpha = 1;
   }
   // photo taped to the page
-  const drop = photo ? outBack(seg(t, .1, .8)) : 0;
+  const drop = photo ? outBack(seg(t, 0, .45)) : 0;
   if (photo) {
   ctx.save();
-  ctx.globalAlpha = clamp(drop * 2);
+  ctx.globalAlpha = clamp(.4 + drop * 2);
   ctx.translate(540, 640 - (1 - drop) * 120); ctx.rotate(.035 - (1 - drop) * .15);
   ctx.fillStyle = 'rgba(0,0,0,.18)'; rr(ctx, -300 + 14, -350 + 18, 600, 700, 6); ctx.fill();
   ctx.fillStyle = '#FFFFFF'; rr(ctx, -300, -350, 600, 700, 6); ctx.fill();
@@ -52,13 +61,13 @@ function pulseira(ctx, t, d, photo) {
   if (photo) cover(ctx, photo, -272, -322, 544, 544); else { ctx.fillStyle = C.sky; ctx.fillRect(-272, -322, 544, 544); }
   ctx.restore();
   ctx.font = `700 54px ${HAND}`; ctx.fillStyle = C.pen;
-  ctx.fillText(d.sign ? `${d.sign}, ${d.birthShort}` : d.birthShort, -250, 296);
+  ctx.fillText([d.sign, d.birthShort].filter(Boolean).join(', '), -250, 296);
   tape(ctx, 0, -350, 230, -.06);
   ctx.restore();
   }
 
   // the hospital band slides in and snaps shut
-  const slide = outCubic(seg(t, .6, 1.4));
+  const slide = outCubic(seg(t, .3, 1.1));
   ctx.save();
   ctx.translate(540 - (1 - slide) * 1500, 1150); ctx.rotate(-.06);
   ctx.fillStyle = 'rgba(0,0,0,.16)'; rr(ctx, -720 + 10, -78 + 14, 1440, 156, 30); ctx.fill();
@@ -71,7 +80,11 @@ function pulseira(ctx, t, d, photo) {
   ctx.fillStyle = '#FFFFFF'; rr(ctx, -360, -64, 720, 128, 12); ctx.fill();
   ctx.strokeStyle = 'rgba(43,29,58,.25)'; ctx.lineWidth = 2; rr(ctx, -360, -64, 720, 128, 12); ctx.stroke();
   const k = seg(t, 1.4, 2.8);
-  const rows = [`RN: ${(d.sign || '—').toUpperCase()}`, `NASC: ${d.birthDate}${d.birthTime ? '  ' + d.birthTime : ''}`, [d.weight && `PESO: ${d.weight}`, d.length && `EST: ${d.length}`].filter(Boolean).join('  ')];
+  const field = (lab, v) => `${lab}: ${blank(v) ? BLANK : v}`;
+  let rn = field('RN', blank(d.sign) ? '' : d.sign.toUpperCase());
+  if (rn.length > 31) rn = rn.slice(0, 30) + '…';
+  // Date may come without the year ("19/11", the default) or empty; the time gets its own field so the row reads as a form.
+  const rows = [rn, `${field('NASC', d.birthDate)}${blank(d.birthTime) ? '' : '  ' + field('HORA', d.birthTime)}`, `${field('PESO', d.weight)}  ${field('EST', d.length)}`];
   const total = rows.join('').length;
   let shown = Math.round(total * k);
   rows.forEach((r, i) => {
@@ -92,19 +105,19 @@ function pulseira(ctx, t, d, photo) {
   ctx.globalAlpha = seg(t, 3.0, 3.3);
   label(ctx, 'IDENTIFICAÇÃO', 72, 1350, C.ink, seg(t, 3.0, 3.4), 30);
   ctx.globalAlpha = 1;
-  const note = d.birthTimeSpoken ? `Cheguei às ${d.birthTimeSpoken}.\nJá avisando: esse vai ser meu horário.` : `Cheguei em ${d.birthShort}.\nDesde então, ninguém aqui dorme.`;
+  const note = d.birthTimeSpoken ? `Cheguei às ${d.birthTimeSpoken}.\nJá avisando: esse vai ser meu horário.` : d.birthShort ? `Cheguei em ${d.birthShort}.\nDesde então, ninguém aqui dorme.` : 'Cheguei.\nDesde então, ninguém aqui dorme.';
   const end = hand(ctx, note, 72, 1450, 84, C.pen, seg(t, 3.3, 4.9), W - 144);
   ctx.globalAlpha = seg(t, 4.9, 5.2);
   ctx.font = `700 58px ${HAND}`; ctx.fillStyle = C.pen; ctx.textAlign = 'right';
   if (d.sign) ctx.fillText(`— ${d.sign}`, W - 72, end + 90); ctx.textAlign = 'left';
   ctx.globalAlpha = 1;
-  footer(ctx, C.ink, C.coralDeep);
+  footer(ctx, C.ink, C.coralDeep, C.cream);
 }
 
 // ---------- 2. Mamadeira com escala ----------
 function mamadeira(ctx, t, d) {
   paper(ctx, C.sky, '#FFFFFF', .35);
-  header(ctx, d, '#12304A', seg(t, 0, .4));
+  header(ctx, d, '#12304A', t);
   const ink = '#12304A';
   const bx = 150, bw = 360, top = 560, bot = 1560, bh = bot - top;
   const step = [.5, 1, 2, 5, 10, 20, 50, 100, 200].find(s => d.milkL / s <= 10) || 500;   // up to ~10 printed marks
@@ -177,7 +190,7 @@ function mamadeira(ctx, t, d) {
   ctx.globalAlpha = seg(t, 4.8, 5.2) * .8;
   label(ctx, 'MEDIDA: ESTIMATIVA PELA MÉDIA DA IDADE', 72, 1680, ink, 1, 24);
   ctx.globalAlpha = 1;
-  footer(ctx, ink, C.coralDeep);
+  footer(ctx, ink, C.coralDeep, C.sky);
 }
 
 // ---------- 3. Babá eletrônica ----------
@@ -237,7 +250,7 @@ function moon(ctx, x, y, s, color, hole) {
 }
 function baba(ctx, t, d, photo) {
   paper(ctx, C.night, C.lilac, .08);
-  header(ctx, d, C.cream, seg(t, 0, .4));
+  header(ctx, d, C.cream, t);
   const cry = (tt) => [1.0, 1.7, 2.3, 2.6].reduce((m, p) => Math.max(m, tt > p ? Math.exp(-(tt - p) * 4) : 0), 0);
   const c = cry(t);
 
@@ -245,10 +258,10 @@ function baba(ctx, t, d, photo) {
   label(ctx, 'BABÁ ELETRÔNICA', 72, 236, C.cream, seg(t, .1, .7), 34);
   ctx.globalAlpha = 1;
 
-  const drop = outBack(seg(t, .05, .7));
+  const drop = outBack(seg(t, 0, .45));
   ctx.save();
   ctx.translate(540, 680 - (1 - drop) * 160); ctx.rotate(Math.sin(t * 40) * .01 * c);
-  ctx.globalAlpha = clamp(drop * 2);
+  ctx.globalAlpha = clamp(.4 + drop * 2);
   const bw = 880, bh = 660;
   // short antenna
   ctx.fillStyle = '#E9E2D6'; rr(ctx, -bw / 2 + 100, -bh / 2 - 46, 52, 80, 22); ctx.fill();
@@ -332,24 +345,255 @@ function baba(ctx, t, d, photo) {
   // text
   const ty = 1200;
   ctx.globalAlpha = seg(t, 2.6, 2.9);
-  label(ctx, d.nightKicker.toUpperCase(), 72, ty, C.cream, seg(t, 2.6, 3.2), 30);
+  label(ctx, (d.nightKicker || '').toUpperCase(), 72, ty, C.cream, seg(t, 2.6, 3.2), 30);
   ctx.globalAlpha = seg(t, 2.7, 2.9);
   ctx.font = `700 230px ${NUM}`; ctx.fillStyle = C.butter;
   ctx.fillText(countUp(d.nightBig, outCubic(seg(t, 2.7, 3.8))), 66, ty + 220);
   ctx.globalAlpha = 1;
   ctx.font = `500 40px ${SANS}`; ctx.fillStyle = C.cream;
-  const lines = wrap(ctx, d.nightShock, W - 144);
+  const lines = wrap(ctx, d.nightShock || '', W - 144);
   lines.forEach((l, i) => { ctx.globalAlpha = seg(t, 3.7 + i * .15, 4.0 + i * .15); ctx.fillText(l, 72, ty + 300 + i * 52); });
   ctx.globalAlpha = 1;
   hand(ctx, `Era saudade.${sign(d)}`, 72, ty + 300 + lines.length * 52 + 100, 88, C.butter, seg(t, 4.3, 5.3), W - 144);
-  footer(ctx, C.cream, C.coral);
+  footer(ctx, C.cream, C.coral, C.night);
+}
+
+// ---------- 4. Gota de leite (amamentação exclusiva) ----------
+// No bottle: a big milk drop that fills up, with a scale written in pen beside the level.
+const GOTA = { cx: 330, tip: 600, cy: 1200, r: 250 };
+let gotaPath = null;
+function dropPath() {
+  if (gotaPath) return gotaPath;
+  const { cx, tip, cy, r } = GOTA, p = new Path2D();
+  p.moveTo(cx, tip);
+  p.bezierCurveTo(cx + 46, tip + 190, cx + r, cy - r * .95, cx + r, cy);
+  p.arc(cx, cy, r, 0, Math.PI);
+  p.bezierCurveTo(cx - r, cy - r * .95, cx - 46, tip + 190, cx, tip);
+  p.closePath();
+  return (gotaPath = p);
+}
+// Right edge of the drop at height y (for the scale and the leader line).
+const EDGE = Array.from({ length: 61 }, (_, i) => {
+  const u = i / 60, v = 1 - u, { cx, tip, cy, r } = GOTA;
+  return [v ** 3 * cx + 3 * v * v * u * (cx + 46) + 3 * v * u * u * (cx + r) + u ** 3 * (cx + r),
+    v ** 3 * tip + 3 * v * v * u * (tip + 190) + 3 * v * u * u * (cy - r * .95) + u ** 3 * cy];
+});
+function dropEdge(y) {
+  const { cx, tip, cy, r } = GOTA;
+  if (y >= cy) return cx + Math.sqrt(Math.max(0, r * r - (y - cy) ** 2));
+  if (y <= tip) return cx;
+  for (let i = 1; i < EDGE.length; i++) {
+    const [x0, y0] = EDGE[i - 1], [x1, y1] = EDGE[i];
+    if (y <= y1) return x0 + (x1 - x0) * ((y - y0) / Math.max(1e-6, y1 - y0));
+  }
+  return cx + r;
+}
+function heart(ctx, x, y, s, color) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.fillStyle = color;
+  ctx.beginPath(); ctx.moveTo(0, 8);
+  ctx.bezierCurveTo(-14, -2, -10, -14, 0, -7); ctx.bezierCurveTo(10, -14, 14, -2, 0, 8); ctx.fill();
+  ctx.restore();
+}
+function gota(ctx, t, d) {
+  const bg = C.lilac, ink = '#22133F';
+  paper(ctx, bg, '#FFFFFF', .38);
+  header(ctx, d, ink, t);
+  const { cx, tip, cy, r } = GOTA, bot = cy + r, top = tip + 50, bh = bot - top;
+  const L = +d.milkL || 0;
+  const step = [.5, 1, 2, 5, 10, 20, 50, 100, 200].find(s => L / s <= 8) || 500;
+  const max = Math.ceil(L / step) * step + step;
+  const k = outCubic(seg(t, .5, 3.0));
+  const level = L / max * k;
+  const ly = bot - bh * level;
+  const path = dropPath();
+
+  // kicker, typed
+  ctx.globalAlpha = .5 + .5 * seg(t, 0, .2);
+  ctx.font = `700 30px ${TYPE}`;
+  const kick = wrap(ctx, (d.milkKicker || 'Leite do peito').toUpperCase(), W - 144).slice(0, 2);
+  const kTotal = kick.join('').length;
+  let shown = Math.round(kTotal * seg(t, 0, .6));
+  kick.forEach((l, i) => { const n = Math.min(l.length, shown); shown -= n; label(ctx, l.slice(0, n), 72, 236 + i * 40, ink, 1, 30); });
+  ctx.globalAlpha = 1;
+
+  // the drop: there from the first frame, with a soft bounce
+  const pop = .9 + .1 * outBack(seg(t, 0, .35));
+  ctx.save();
+  ctx.translate(cx, bot); ctx.scale(pop, pop); ctx.translate(-cx, -bot);
+  ctx.save(); ctx.translate(14, 18); ctx.fillStyle = 'rgba(34,19,63,.16)'; ctx.fill(path); ctx.restore();
+  ctx.fillStyle = 'rgba(255,255,255,.42)'; ctx.fill(path);
+  ctx.save(); ctx.clip(path);
+  ctx.fillStyle = '#FFF8EC';
+  ctx.beginPath(); ctx.moveTo(cx - r, bot);
+  for (let x = 0; x <= r * 2; x += 8) ctx.lineTo(cx - r + x, ly + Math.sin(x / 34 + t * 5) * 9 * (1 - seg(t, 3, 4) * .6));
+  ctx.lineTo(cx + r, bot); ctx.fill();
+  for (let i = 0; i < 7; i++) {
+    const by = bot - ((t * 150 + i * 131) % Math.max(1, bh * level));
+    ctx.fillStyle = 'rgba(201,182,255,.5)'; ctx.beginPath(); ctx.arc(cx - 150 + i * 46, by, 6 + (i % 3) * 4, 0, 7); ctx.fill();
+  }
+  // shine
+  ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 22; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(cx, cy, r - 60, Math.PI * 1.05, Math.PI * 1.32); ctx.stroke(); ctx.lineCap = 'butt';
+  ctx.restore();
+  ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 8; ctx.stroke(path);
+
+  // scale written in pen inside the drop
+  ctx.globalAlpha = seg(t, .1, .5);
+  ctx.strokeStyle = C.pen; ctx.fillStyle = C.pen; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.textAlign = 'right'; ctx.font = `700 44px ${HAND}`;
+  for (let n = 1; n * step / 2 < max; n++) {
+    const v = n * step / 2, y = bot - bh * (v / max), major = n % 2 === 0;
+    if (y > bot - 40) continue;
+    const x1 = cx + 150;
+    const wob = Math.sin(n * 2.3) * 3;
+    const xr = Math.min(x1, dropEdge(y) - 26);
+    if (xr - cx < 30) continue;
+    ctx.beginPath(); ctx.moveTo(xr - (major ? 56 : 30), y + wob); ctx.lineTo(xr, y - wob); ctx.stroke();
+    if (major && xr - cx > 120) ctx.fillText(`${v.toLocaleString('pt-BR')} L`, xr - 68, y + 14);
+  }
+  ctx.textAlign = 'left'; ctx.lineCap = 'butt';
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  // little hearts float up from the tip once it is full
+  for (let i = 0; i < 6; i++) {
+    const p = (t - 3.0 - i * .22) / 1.8;
+    if (p <= 0 || p >= 1) continue;
+    ctx.globalAlpha = Math.sin(p * Math.PI);
+    heart(ctx, cx + Math.sin(i * 1.7 + p * 4) * 50 + (i % 2 ? 30 : -30), tip - 20 - p * 170, 2.2 + (i % 3) * .5, i % 2 ? C.coralDeep : C.coral);
+  }
+  ctx.globalAlpha = 1;
+
+  // the number rides the milk level
+  const ny = Math.max(ly, 720);
+  const ex = cx + (dropEdge(ly) - cx) * pop;
+  ctx.save(); ctx.setLineDash([10, 12]); ctx.strokeStyle = ink; ctx.lineWidth = 4;
+  ctx.globalAlpha = seg(t, .5, .8);
+  ctx.beginPath(); ctx.moveTo(ex + 14, ly); ctx.lineTo(600, ny - 60); ctx.stroke(); ctx.restore();
+  ctx.globalAlpha = .4 + .6 * seg(t, 0, .4);
+  hand(ctx, 'Eu tomei', 606, 470, 84, C.pen, seg(t, .1, .8), 420);
+  ctx.globalAlpha = seg(t, .4, .6);
+  const big = d.milkBig || '';
+  let size = 190; ctx.font = `700 ${size}px ${NUM}`;
+  while (ctx.measureText(big).width > 420 && size > 80) { size -= 6; ctx.font = `700 ${size}px ${NUM}`; }
+  ctx.fillStyle = ink; ctx.fillText(countUp(big, k), 600, ny);
+  ctx.globalAlpha = 1;
+
+  ctx.font = `500 40px ${SANS}`; ctx.fillStyle = ink;
+  const shock = wrap(ctx, d.milkShock || '', 410).slice(0, 5);
+  const sy = ny + 80;
+  shock.forEach((l, i) => { ctx.globalAlpha = seg(t, 3.0 + i * .15, 3.3 + i * .15); ctx.fillText(l, 606, sy + i * 52); });
+  ctx.globalAlpha = 1;
+
+  // closing, in pen, across the page; a heart lands at the end
+  const conn = d.milkConn || 'Delivery 24 horas, sem taxa de entrega.';
+  const cs = 80, cy0 = 1580;
+  const last = hand(ctx, conn, 72, cy0, cs, C.pen, seg(t, 3.6, 4.6), W - 144);
+  ctx.font = `700 ${cs}px ${HAND}`;
+  const lines = wrap(ctx, conn, W - 144);
+  const lw = ctx.measureText(lines[lines.length - 1]).width;
+  const hk = outBack(seg(t, 4.6, 4.9));
+  if (hk > 0) heart(ctx, Math.min(72 + lw + 50, W - 90), last - 26, 3.4 * hk, C.coralDeep);
+  ctx.globalAlpha = seg(t, 4.8, 5.2) * .8;
+  label(ctx, 'MEDIDA: ESTIMATIVA PELA MÉDIA DA IDADE', 72, Math.max(1730, last + 70), ink, 1, 24);
+  ctx.globalAlpha = 1;
+  footer(ctx, ink, C.coralDeep, bg);
+}
+
+// ---------- 5. Última página: convite ----------
+// Drawn on a 1080×1920 story; other sizes (the feed post) get the same page scaled to fit.
+export function drawCtaPage(ctx, t, d, w = W, h = H) {
+  const bg = C.cream, ink = C.ink;
+  paperWH(ctx, w, h, bg, C.sky, .55);
+  ctx.save();
+  const s = Math.min(w / W, h / H);
+  ctx.translate((w - W * s) / 2, 0); ctx.scale(s, s);
+  header(ctx, d, ink, t);
+
+  ctx.globalAlpha = .5 + .5 * seg(t, 0, .2);
+  label(ctx, typed('ÚLTIMA PÁGINA', seg(t, 0, .5)), 72, 240, ink, 1, 30);
+  ctx.globalAlpha = 1;
+  hand(ctx, 'E o seu?', 72, 390, 120, C.pen, seg(t, .05, .7), W - 144);
+
+  // the invitation, big
+  const pop = .92 + .08 * outBack(seg(t, 0, .4));
+  ctx.save(); ctx.translate(66, 830); ctx.scale(pop, pop);
+  ctx.globalAlpha = .5 + .5 * seg(t, 0, .3);
+  ctx.fillStyle = ink; ctx.font = `700 210px ${NUM}`;
+  ctx.fillText('Faça a do', 0, -190); ctx.fillText('seu filho.', 0, 0);
+  ctx.restore();
+  ctx.globalAlpha = 1;
+
+  // the address on a butter strip, taped to the page
+  ctx.globalAlpha = seg(t, .8, 1.1);
+  label(ctx, typed('É SÓ ENTRAR EM', seg(t, .8, 1.2)), 72, 950, ink, 1, 30);
+  ctx.globalAlpha = 1;
+  const sl = outCubic(seg(t, .9, 1.4));
+  ctx.save();
+  ctx.translate(540 + (1 - sl) * 1200, 1060); ctx.rotate(-.018);
+  ctx.fillStyle = 'rgba(0,0,0,.14)'; rr(ctx, -468 + 8, -62 + 10, 936, 124, 10); ctx.fill();
+  ctx.fillStyle = C.butter; rr(ctx, -468, -62, 936, 124, 10); ctx.fill();
+  let fs = 60; ctx.font = `700 ${fs}px ${TYPE}`;
+  while (ctx.measureText(SITE).width > 880 && fs > 40) { fs -= 2; ctx.font = `700 ${fs}px ${TYPE}`; }
+  ctx.fillStyle = ink; ctx.textAlign = 'center';
+  const sw = ctx.measureText(SITE).width;
+  ctx.textAlign = 'left';
+  ctx.fillText(typed(SITE, seg(t, 1.1, 2.0)), -sw / 2, fs * .34);
+  tape(ctx, -440, -50, 120, -.5); tape(ctx, 440, 50, 120, -.5);
+  ctx.restore();
+
+  // a pen arrow points to where the link sticker goes
+  const a = seg(t, 2.0, 2.4);
+  if (a > 0) {
+    ctx.strokeStyle = C.pen; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (let i = 0; i <= 30 * a; i++) {
+      const p = i / 30, x = 170 + p * 50 + Math.sin(p * Math.PI) * 40, y = 1150 + p * 210;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+    if (a >= 1) { ctx.beginPath(); ctx.moveTo(196, 1340); ctx.lineTo(220, 1362); ctx.lineTo(244, 1332); ctx.stroke(); }
+    ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+  }
+
+  // dashed spot for the Instagram link sticker
+  const bx = 240, by = 1290, bw = 600, bh = 200;
+  const rv = outCubic(seg(t, 2.2, 2.8));
+  if (rv > 0) {
+    ctx.save(); ctx.beginPath(); ctx.rect(bx - 20, by - 20, (bw + 40) * rv, bh + 40); ctx.clip();
+    ctx.fillStyle = 'rgba(255,255,255,.55)'; rr(ctx, bx, by, bw, bh, 40); ctx.fill();
+    ctx.setLineDash([22, 16]); ctx.lineDashOffset = -t * 18;
+    ctx.strokeStyle = 'rgba(43,29,58,.55)'; ctx.lineWidth = 5; rr(ctx, bx, by, bw, bh, 40); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.globalAlpha = seg(t, 2.8, 3.0) * .75;
+  ctx.font = `700 30px ${TYPE}`; ctx.fillStyle = ink; ctx.textAlign = 'center';
+  ctx.fillText(typed('cole aqui o adesivo de link', seg(t, 2.8, 3.4)), 540, by + bh / 2 + 10);
+  ctx.textAlign = 'left'; ctx.globalAlpha = 1;
+
+  // thanks, then the wordmark closes the notebook
+  ctx.font = `700 64px ${HAND}`;
+  const thanks = 'Valeu por ler até a última página.';
+  hand(ctx, thanks, (W - ctx.measureText(thanks).width) / 2, 1650, 64, C.pen, seg(t, 3.3, 4.3), W - 144);
+  ctx.globalAlpha = .6 + .4 * seg(t, 0, .3);
+  ctx.font = `800 64px ${SANS}`;
+  const ww = ctx.measureText('retrinh').width + 64 * .7;
+  wordmark(ctx, (W - ww) / 2, 1800, ink, C.coralDeep, 64);
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+// Plain caderneta page, for kinds this renderer does not know.
+function blankPage(ctx, t, d) {
+  paper(ctx, C.cream, C.sky, .55);
+  header(ctx, d, C.ink, t);
+  footer(ctx, C.ink, C.coralDeep, C.cream);
 }
 
 export const OBJECT_CARDS = ['pulseira', 'mamadeira', 'baba'];
+const DRAW = { pulseira, mamadeira, gota, baba, cta: (ctx, t, d) => drawCtaPage(ctx, t, d) };
 export function drawObjectCard(ctx, kind, t, data, photo) {
   ctx.save();
-  if (kind === 'pulseira') pulseira(ctx, t, data, photo);
-  else if (kind === 'mamadeira') mamadeira(ctx, t, data);
-  else baba(ctx, t, data, photo);
+  (DRAW[kind] || blankPage)(ctx, t, data || {}, photo);
   ctx.restore();
 }

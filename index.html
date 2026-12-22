@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Retrinho</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob: data: https://eu.i.posthog.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="A retrospectiva do ano do seu filho, em cards e vídeos pra stories. Responda umas perguntas, escolha fotos e descubra números que ninguém te contou. As fotos não saem do seu celular.">
 <meta name="theme-color" content="#1E1A4D">
@@ -22,7 +22,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
-:root{color-scheme:dark;--bg:#1E1A4D;--ink:#FFF4E4;--soft:#C3BCE8;--card:#2B2663;--line:#443D85;--yel:#FFD86B;--pink:#F07A5A;--blue:#C9B6FF}
+:root{color-scheme:dark;--bg:#1E1A4D;--ink:#FFF4E4;--soft:#C3BCE8;--card:#2B2663;--line:#443D85;--yel:#FFD86B;--pink:#F07A5A;--blue:#C9B6FF;--edge:#8A82CC;--err:#FFB4A3}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:#0C0A24;color:var(--ink);font:16px/1.5 Archivo,Helvetica,Arial,sans-serif;overflow:hidden}
@@ -74,7 +74,7 @@ p{margin:0}
 .sub{color:var(--soft);font-size:16px}
 .grow{flex:1}
 button{font:700 17px Archivo,sans-serif;border:0;border-radius:999px;min-height:54px;padding:0 24px;cursor:pointer;color:#141414;background:var(--yel)}
-button.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+button.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--edge)}
 button.small{min-height:44px;padding:0 18px;font-size:15px}
 button:focus-visible,input[type=checkbox]:focus-visible,input[type=range]:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 input[type=text]:focus,input[type=date]:focus,input[type=time]:focus,input[type=number]:focus,textarea:focus{outline:none;border-color:var(--yel)}
@@ -83,9 +83,9 @@ input[type=text]:focus,input[type=date]:focus,input[type=time]:focus,input[type=
 .fields{display:grid;gap:14px;margin:18px 0}
 label.f{display:grid;gap:6px;font-weight:600;font-size:15px}
 [hidden]{display:none!important}
-input[type=text],input[type=date],input[type=time],input[type=number]{font:600 16px Archivo,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;min-height:50px;padding:0 14px;width:100%}
+input[type=text],input[type=date],input[type=time],input[type=number]{font:600 16px Archivo,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:14px;min-height:50px;padding:0 14px;width:100%}
 input[type=date]{color-scheme:dark}
-textarea{font:600 16px Archivo,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;width:100%;resize:none}
+textarea{font:600 16px Archivo,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--edge);border-radius:14px;padding:12px 14px;width:100%;resize:none}
 .seg{display:flex;background:var(--card);border-radius:14px;padding:4px;gap:4px}
 .seg label{flex:1;text-align:center;border-radius:10px;min-height:44px;display:grid;place-items:center;font-weight:700;cursor:pointer;color:var(--soft)}
 .seg input{position:absolute;opacity:0;pointer-events:none}
@@ -107,10 +107,10 @@ input[type=range]{width:100%;height:44px;accent-color:var(--yel);margin:0}
 .mini input{grid-column:1/-1;height:36px}
 .mini output{font:800 15px "Archivo Narrow",sans-serif;color:var(--yel)}
 .ms{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:8px 12px}
-.ms span{flex:1;font-weight:700}.ms input[type=number]{width:96px;min-height:44px}
+.ms .msl{flex:1;display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;cursor:pointer}.ms input.mo{width:96px;min-height:44px}
 .ms input[type=checkbox]{width:24px;height:24px;accent-color:var(--yel)}
-.drop{border:2px dashed var(--line);border-radius:20px;min-height:140px;display:grid;place-items:center;text-align:center;padding:16px;cursor:pointer;font-weight:700}
-.drop input{display:none}
+.drop{position:relative;border:2px dashed var(--edge);border-radius:20px;min-height:140px;display:grid;place-items:center;text-align:center;padding:16px;cursor:pointer;font-weight:700}
+.drop input{position:absolute;left:50%;top:50%;width:1px;height:1px;margin:0;padding:0;opacity:0;overflow:hidden;clip-path:inset(50%)}
 .thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 .thumbs div{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:var(--card)}
 .thumbs img{width:100%;height:100%;object-fit:cover;display:block}
@@ -128,11 +128,24 @@ input[type=range]{width:100%;height:44px;accent-color:var(--yel);margin:0}
 .bars{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:4px;z-index:3}
 .bars i{flex:1;height:4px;border-radius:2px;background:#fff5;overflow:hidden}.bars i b{display:block;height:100%;width:0;background:#fff}
 .bars i.done b{width:100%}
-.tap{position:absolute;top:0;bottom:90px;width:40%;z-index:2;background:none;border-radius:0;min-height:0}
+.tap{position:absolute;top:0;bottom:84px;width:40%;z-index:2;background:none;border-radius:0;min-height:0}
 .tap.l{left:0}.tap.r{right:0;width:60%}
 .sbar{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;gap:10px;padding:14px 14px max(14px,env(safe-area-inset-bottom));background:linear-gradient(#0000,#000c)}
-.sbar .ghost{background:#0006;box-shadow:inset 0 0 0 2px #fff6}
-.close{position:absolute;top:max(22px,env(safe-area-inset-top));right:12px;z-index:4;min-height:44px;width:44px;padding:0;background:#0006;color:#fff;font-size:22px}
+.sbar .ghost{background:#0008;box-shadow:inset 0 0 0 2px #fffa}
+.sbar button.ic{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 14px;color:#fff;font-size:15px}
+.sbar button.ic svg{width:18px;height:18px;flex:none}
+#fmt{width:54px;padding:0}#fmt svg{width:22px;height:22px}
+.paused{position:absolute;left:50%;top:calc(50% - 60px);transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:8px;background:#000b;color:#fff;font:700 15px/1 Archivo,sans-serif;padding:10px 16px;border-radius:999px;pointer-events:none}
+.paused svg{width:14px;height:14px}
+.vwrap{position:relative;justify-self:center;cursor:pointer;line-height:0}
+.vwrap video{display:block}
+.vhint{position:absolute;left:50%;top:44%;transform:translateX(-50%);background:#000b;color:#fff;font:700 13px/1 Archivo,sans-serif;padding:8px 12px;border-radius:999px;pointer-events:none;white-space:nowrap}
+button.wa{background:#25D366;color:#0B2E17}
+.phone{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px;display:grid;gap:10px;margin:14px 0 0}
+.phone p{color:var(--soft);font-size:14px}
+.nl{display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px;font-weight:600;color:var(--soft);white-space:nowrap;cursor:pointer}
+.nl input{width:20px!important;height:20px!important}
+.ms{flex-wrap:wrap}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
 .grid button{padding:0;background:none;border-radius:14px;overflow:hidden;min-height:0}
 .grid img{width:100%;display:block}
@@ -145,8 +158,42 @@ button:disabled{opacity:.7}
 .sheet img{max-height:46vh;max-width:100%;justify-self:center;border-radius:14px;box-shadow:0 10px 30px #0008;-webkit-touch-callout:default}
 .hint{font-size:14px;color:var(--soft);text-align:center}
 .cap{background:var(--card);border-radius:14px;padding:12px 14px;font-size:15px}
-.toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);background:var(--yel);color:#141414;font-weight:700;padding:10px 18px;border-radius:999px;z-index:20;display:none}
+.toast{position:absolute;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);max-width:calc(100% - 32px);text-align:center;box-shadow:0 8px 24px #0006;background:var(--yel);color:#141414;font-weight:700;padding:10px 18px;border-radius:999px;z-index:20;display:none}
 .note{font-size:13px;color:var(--soft)}
+::placeholder{color:#A49DD6;opacity:1}
+.sr{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0;padding:0}
+h1:focus,h2:focus{outline:none}
+a{color:var(--yel);font-weight:700}
+a:focus-visible{outline:3px solid var(--yel);outline-offset:2px;border-radius:4px}
+.err{color:var(--err);font-size:14px;font-weight:700;margin-top:-4px}
+input[aria-invalid=true]{border-color:var(--err)}
+.seg[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--err)}
+.hintf{font-size:13px;font-weight:500;color:var(--soft)}
+.more{background:var(--card);border-radius:18px;padding:0 16px}
+.more summary{min-height:52px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+.more summary:focus-visible{outline:3px solid var(--yel);outline-offset:2px;border-radius:10px}
+.more[open]{padding-bottom:16px}
+.more .fields{margin:4px 0 0}
+.more label.f{font-size:14px}
+.tog{display:flex;gap:12px;align-items:flex-start;font-weight:700;font-size:15px;cursor:pointer;min-height:44px;padding-top:4px}
+.tog input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--yel)}
+.tog small{display:block;font-weight:500;color:var(--soft);font-size:13px;margin-top:2px}
+.stick{position:sticky;bottom:calc(-1 * max(22px,env(safe-area-inset-bottom)));z-index:3;margin:auto -22px calc(-1 * max(22px,env(safe-area-inset-bottom)));padding:14px 22px max(18px,env(safe-area-inset-bottom));background:linear-gradient(#1E1A4D00,var(--bg) 22%)}
+.stick button{width:100%}
+.via{background:#C9B6FF;color:#141414;border-radius:14px;padding:10px 14px;font-size:14px;font-weight:600;margin:4px 0 8px}
+.foot{text-align:center;font-size:14px;margin-top:12px}
+.priv a{display:inline-block;margin-top:4px}
+.box p a{display:inline-block;margin-top:6px}
+button.vid{background:var(--blue);color:#141414}
+.pack{list-style:none;margin:16px 0 14px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pack li{position:relative}
+.pack img{width:100%;display:block;border-radius:10px;box-shadow:0 6px 18px #0008}
+.pack li b{position:absolute;left:-4px;top:-8px;width:26px;height:26px;border-radius:50%;background:var(--yel);color:#141414;display:grid;place-items:center;font-size:14px}
+.pack li span{display:block;font-size:12px;color:var(--soft);text-align:center;margin-top:6px;line-height:1.2}
+#s-cover:has(#viaLine:not([hidden]))>.sub{display:none}
+#s-cover .priv{font-size:13px;padding:10px 12px}
+#s-cover h1{font-size:34px}
+@media(max-height:700px){#s-cover>.sub{display:none}.fan{height:clamp(150px,26vh,330px)}}
 @media(prefers-reduced-motion:reduce){.fan img{transition:none}}
 </style>
 </head>
@@ -161,7 +208,7 @@ button:disabled{opacity:.7}
     <li>Baixe os cards e os vídeos e poste nos stories</li>
   </ol>
   <div class="boxes">
-    <div class="box"><svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><div><b>As fotos não são armazenadas</b><p>Nada é enviado pra internet nem guardado em servidor. Tudo acontece no seu navegador e some quando você fecha a página.</p></div></div>
+    <div class="box"><svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><div><b>Suas respostas e fotos não são enviadas</b><p>Ficam só neste aparelho. A gente só conta visitas, sem saber quem é. Pode testar: depois que a página abrir, ligue o modo avião. A retro sai do mesmo jeito.<br><a href="privacidade.html" target="_blank" rel="noopener">Como cuidamos da privacidade</a></p></div></div>
     <div class="box qr"><img src="qr.svg" alt="QR code para abrir o Retrinho no celular"><div><b>Vai postar nos stories?</b><p>Aponte a câmera do celular e faça por lá.</p><code>vitoraa.github.io/retrinho</code></div></div>
   </div>
 </aside>
@@ -170,79 +217,100 @@ button:disabled{opacity:.7}
 <section id="s-cover" class="on">
   <div class="top"><span class="logo" aria-label="retrinho">retrinh<svg viewBox="-12 -15 24 30" aria-hidden="true"><circle cx="0" cy="7" r="6.5" fill="none" stroke="currentColor" stroke-width="3.2"/><ellipse cx="0" cy="-1" rx="11" ry="7.5" fill="#F07A5A"/><ellipse cx="0" cy="-9" rx="4.5" ry="5" fill="#F07A5A"/></svg></span></div>
   <div class="fan" id="fan" aria-hidden="true"></div>
-  <h1>A retro do seu filho, em números que ninguém te contou.</h1>
+  <p class="via" id="viaLine" hidden>Você viu a retro de alguém. Faça a do seu em 2 minutos; as fotos não saem do seu celular.</p>
+  <h1 tabindex="-1">A retro do seu filho, em números que ninguém te contou.</h1>
   <p class="sub" style="margin-top:12px">Responda umas perguntas, escolha umas fotos e receba cards prontos pra postar. Leva 2 minutos.</p>
-  <p class="priv" style="margin-top:12px"><svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span><b>Suas fotos não são armazenadas.</b> Nada é enviado: tudo acontece no seu aparelho.</span></p>
+  <p class="priv" style="margin-top:12px"><svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span><b>Suas respostas e fotos não são enviadas.</b> Ficam só neste aparelho. A gente só conta visitas, sem saber quem é. Pode testar: depois que a página abrir, ligue o modo avião. A retro sai do mesmo jeito.<br><a href="privacidade.html" target="_blank" rel="noopener">Como cuidamos da privacidade</a></span></p>
   <div class="grow" style="min-height:16px"></div>
   <div class="fields" style="margin:12px 0 0;gap:10px">
     <button id="go">Começar</button>
     <div class="row demos"><button id="demo" class="ghost">Exemplo: 1 mês</button><button id="demo2" class="ghost">Exemplo: 2 anos</button></div>
   </div>
+  <p class="foot"><a href="privacidade.html" target="_blank" rel="noopener">Como cuidamos da privacidade</a></p>
 </section>
 
 <section id="s-baby">
-  <div class="top"><button class="ghost small" data-back>Voltar</button><div class="steps"><i class="on"></i><i></i><i></i><i></i></div></div>
-  <h2>Quem é o bebê?</h2>
+  <div class="top"><button class="ghost small" data-back>Voltar</button><div class="steps" role="img"></div></div>
+  <h2 tabindex="-1" id="babyTitle">Quem vamos celebrar?</h2>
   <p class="sub">A idade define as perguntas e as comparações.</p>
   <div class="fields">
-    <label class="f">Nome<input id="name" type="text" autocomplete="off" placeholder="Ex.: Theo"></label>
-    <div class="row">
-      <label class="f">Data de nascimento<input id="birth" type="date"></label>
-      <label class="f">Hora (opcional)<input id="birthTime" type="time"></label>
+    <label class="f">Como vocês chamam? (primeiro nome ou apelido)<input id="name" type="text" autocomplete="off" maxlength="40" placeholder="Ex.: Theo" aria-describedby="nameHint"><span class="hintf" id="nameHint">Evite sobrenome: o card vai pros stories</span></label>
+    <div id="sexBox">
+      <p style="font-weight:600;font-size:15px;margin-bottom:6px" id="sexQ">Sexo</p>
+      <div class="seg" role="radiogroup" aria-labelledby="sexQ" id="sexSeg">
+        <label><input type="radio" name="sex" id="sex-f" value="f">Menina</label>
+        <label><input type="radio" name="sex" id="sex-m" value="m">Menino</label>
+        <label style="flex:1.3;line-height:1.15;padding:4px 2px"><input type="radio" name="sex" id="sex-n" value="n">Prefiro não dizer</label>
+      </div>
     </div>
+    <label class="f" id="birthBox">Data de nascimento<input id="birth" type="date"></label>
     <div class="age" id="ageBox"><b id="ageN">–</b><span id="ageT" class="sub">Escolha a data de nascimento</span></div>
-    <div class="seg" role="radiogroup" aria-label="Sexo">
-      <label><input type="radio" name="sex" id="sex-m" value="m" checked>Menino</label>
-      <label><input type="radio" name="sex" id="sex-f" value="f">Menina</label>
-    </div>
-    <div class="row">
-      <label class="f">Peso ao nascer (kg)<input id="birthKg" type="number" inputmode="decimal" step="0.01" min="1" max="6" value="3.3"></label>
-      <label class="f">Comprimento (cm)<input id="birthCm" type="number" inputmode="decimal" step="0.5" min="35" max="60" value="49.5"></label>
-    </div>
-    <div class="row">
-      <label class="f">Peso hoje (kg)<input id="nowKg" type="number" inputmode="decimal" step="0.01" min="1" max="25" placeholder="Opcional"></label>
-      <label class="f">Altura hoje (cm)<input id="nowCm" type="number" inputmode="decimal" step="0.5" min="40" max="120" placeholder="Opcional"></label>
-    </div>
-    <p class="note" style="margin-top:-6px">Com o peso de hoje a gente compara com a curva da OMS.</p>
     <div id="feedBox">
-      <p style="font-weight:600;font-size:15px;margin-bottom:6px">Alimentação</p>
-      <div class="seg" role="radiogroup" aria-label="Alimentação">
-        <label><input type="radio" name="feed" id="feed-p" value="peito" checked>Peito</label>
+      <p style="font-weight:600;font-size:15px;margin-bottom:6px" id="feedQ">Alimentação</p>
+      <div class="seg" role="radiogroup" aria-labelledby="feedQ" id="feedSeg">
+        <label><input type="radio" name="feed" id="feed-p" value="peito">Peito</label>
         <label><input type="radio" name="feed" id="feed-x" value="misto">Misto</label>
         <label><input type="radio" name="feed" id="feed-f" value="formula">Fórmula</label>
       </div>
     </div>
     <div id="bfBox" hidden>
-      <p style="font-weight:600;font-size:15px;margin-bottom:6px">Ainda mama no peito?</p>
-      <div class="seg" role="radiogroup" aria-label="Ainda mama no peito">
+      <p style="font-weight:600;font-size:15px;margin-bottom:6px" id="bfQ">Ainda mama no peito?</p>
+      <div class="seg" role="radiogroup" aria-labelledby="bfQ">
         <label><input type="radio" name="bf" id="bf-y" value="1">Sim</label>
         <label><input type="radio" name="bf" id="bf-n" value="0" checked>Não</label>
       </div>
     </div>
+    <label class="f" id="bfmBox" hidden>Mamou no peito até quantos meses? (opcional)<input id="breastfedMonths" type="text" inputmode="numeric" maxlength="4" placeholder="Ex.: 8 (0 se não mamou)"></label>
+    <details class="more" id="moreBox">
+      <summary>Deixar a pulseira completa (opcional)</summary>
+      <div class="fields">
+        <label class="f">Hora do nascimento<input id="birthTime" type="time"></label>
+        <div class="row">
+          <label class="f">Peso ao nascer (kg)<input id="birthKg" type="text" inputmode="decimal" maxlength="6" placeholder="Ex.: 3,3"></label>
+          <label class="f">Comprimento (cm)<input id="birthCm" type="text" inputmode="decimal" maxlength="5" placeholder="Ex.: 49,5"></label>
+        </div>
+        <label class="f">Nasceu com quantas semanas?<input id="gestWeeks" type="text" inputmode="numeric" maxlength="2" placeholder="Ex.: 39"></label>
+        <div class="row">
+          <label class="f">Peso hoje (kg)<input id="nowKg" type="text" inputmode="decimal" maxlength="5" placeholder="Ex.: 7,2"></label>
+          <label class="f">Altura hoje (cm)<input id="nowCm" type="text" inputmode="decimal" maxlength="5" placeholder="Ex.: 68"></label>
+        </div>
+        <p class="note" style="margin-top:-6px">Sem o peso e a altura de hoje, a gente estima pela média da idade.</p>
+        <label class="tog"><input type="checkbox" id="showFullDate"><span>Mostrar o ano de nascimento nos cards<small>Pra postar em público, a gente esconde o ano.</small></span></label>
+      </div>
+    </details>
   </div>
-  <button id="next1">Continuar</button>
+  <div class="stick"><button id="next1">Continuar</button></div>
 </section>
 
 <section id="s-routine">
-  <div class="top"><button class="ghost small" data-back>Voltar</button><div class="steps"><i class="on"></i><i class="on"></i><i></i><i></i></div></div>
-  <h2>A rotina de vocês</h2>
+  <div class="top"><button class="ghost small" data-back>Voltar</button><div class="steps" role="img"></div></div>
+  <h2 tabindex="-1" id="routineTitle">A rotina de vocês</h2>
   <p class="sub" id="routineSub">Chute mesmo. Já deixamos a média da idade preenchida.</p>
+  <div class="fields" style="margin-bottom:0">
+    <p style="font-weight:600;font-size:15px;margin-bottom:-8px">Quem está na rotina?</p>
+    <div class="seg" role="radiogroup" aria-label="Quem está na rotina">
+      <label><input type="radio" name="care" id="care-solo" value="solo">Só eu</label>
+      <label><input type="radio" name="care" id="care-casal" value="casal" checked>Nós dois</label>
+      <label><input type="radio" name="care" id="care-familia" value="familia">A família toda</label>
+    </div>
+  </div>
   <div class="fields" id="sliders"></div>
-  <div class="fields" style="margin-top:14px"><label class="f">A que horas mais acorda de madrugada?<input id="wakeTime" type="time" value="03:00"></label></div>
+  <div class="fields" style="margin-top:14px" id="wakeBox"><label class="f">A que horas mais acorda de madrugada?<input id="wakeTime" type="time" value="03:00"></label></div>
   <button id="next2">Continuar</button>
 </section>
 
 <section id="s-firsts">
-  <div class="top"><button class="ghost small" data-back>Voltar</button><div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div></div>
-  <h2>Primeiras vezes</h2>
-  <p class="sub">Marque o que já aconteceu e com quantos meses. Pode pular.</p>
+  <div class="top"><button class="ghost small" data-back>Voltar</button><div class="steps" role="img"></div></div>
+  <h2 tabindex="-1">Primeiras vezes</h2>
+  <p class="sub" id="firstsSub">Marque o que já aconteceu e com quantos meses. Pode pular.</p>
   <div class="fields" id="firsts"></div>
+  <label class="f" id="firstWordBox" hidden style="margin-bottom:18px">Qual foi a primeira palavra? (opcional)<input id="firstWord" type="text" autocomplete="off" maxlength="30" placeholder="Ex.: mamã, papá, auau"></label>
   <button id="next3">Continuar</button>
 </section>
 
 <section id="s-fav">
-  <div class="top"><button class="ghost small" data-back>Voltar</button><div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></div>
-  <h2 id="favTitle">Do jeitinho dela</h2>
+  <div class="top"><button class="ghost small" data-back>Voltar</button><div class="steps" role="img"></div></div>
+  <h2 tabindex="-1" id="favTitle">Do jeitinho dela</h2>
   <p class="sub">Tudo opcional. É daqui que saem os cards mais pessoais.</p>
   <div class="fields">
     <label class="f">Música mais pedida do ano<input id="song" type="text" autocomplete="off" maxlength="40" placeholder="Ex.: Ciranda Cirandinha"></label>
@@ -255,13 +323,13 @@ button:disabled{opacity:.7}
 </section>
 
 <section id="s-photos">
-  <div class="top"><button class="ghost small" data-back>Voltar</button><div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></div>
-  <h2>Escolha até 6 fotos</h2>
+  <div class="top"><button class="ghost small" data-back>Voltar</button><div class="steps" role="img"></div></div>
+  <h2 tabindex="-1">Escolha até 6 fotos</h2>
   <p class="sub">Elas viram o fundo dos cards.</p>
-  <p class="priv" style="margin-top:12px"><svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span><b>As fotos não são enviadas nem armazenadas.</b> Ficam só aqui no seu aparelho e somem quando você fecha a página.</span></p>
+  <p class="priv" style="margin-top:12px"><svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span><b>Suas respostas e fotos não são enviadas.</b> Ficam só neste aparelho. A gente só conta visitas, sem saber quem é. Pode testar: depois que a página abrir, ligue o modo avião. A retro sai do mesmo jeito.<br><a href="privacidade.html" target="_blank" rel="noopener">Como cuidamos da privacidade</a></span></p>
   <label class="drop" style="margin-top:16px">
-    <input id="files" type="file" accept="image/*" multiple>
-    <span>Toque para escolher fotos<br><span class="sub" style="font-weight:500">ou arraste aqui</span></span>
+    <input id="files" type="file" accept="image/*" multiple aria-describedby="dropT">
+    <span id="dropT">Toque para escolher fotos</span>
   </label>
   <div class="thumbs" id="thumbs"></div>
   <div class="grow" style="min-height:18px"></div>
@@ -269,28 +337,53 @@ button:disabled{opacity:.7}
 </section>
 
 <section id="s-gen">
-  <div class="gen"><div><canvas id="genIcon" aria-hidden="true"></canvas><p class="gen-t" id="genT" role="status" aria-live="polite">Montando a retro…</p><p class="sub">Montando a retro</p></div></div>
+  <h2 class="sr" tabindex="-1">Montando a retro</h2>
+  <div class="gen"><div><canvas id="genIcon" aria-hidden="true"></canvas><p class="gen-t" id="genT" aria-hidden="true">Montando a retro…</p><p class="sub">Montando a retro</p><p class="sr" id="genLive" role="status" aria-live="polite"></p></div></div>
 </section>
 
 <section id="stories">
+  <h2 class="sr" tabindex="-1">Sua retro em stories</h2>
   <img class="story-img" id="storyImg" alt="">
   <canvas class="story-cv" id="storyCv" role="img" hidden></canvas>
   <div class="bars" id="bars"></div>
   <button class="tap l" id="prev" aria-label="Card anterior"></button>
   <button class="tap r" id="next" aria-label="Próximo card"></button>
-  <button class="close" id="toAll" aria-label="Ver todos os cards">✕</button>
-  <div class="sbar">
-    <button class="ghost" id="fmt" style="flex:0 0 auto">Formato: Stories</button>
+  <div class="paused" id="paused" hidden aria-hidden="true"><svg viewBox="0 0 14 14"><rect x="1" y="0" width="4" height="14" rx="1" fill="currentColor"/><rect x="9" y="0" width="4" height="14" rx="1" fill="currentColor"/></svg>pausado</div>
+  <div class="sbar" id="sbar">
+    <button class="ghost ic" id="toAll"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor"/></svg>Todos</button>
+    <button class="ghost ic" id="fmt" aria-label="Formato: Stories. Toque pra trocar pra Feed" title="Trocar formato"></button>
     <button id="share" style="flex:1">Compartilhar</button>
   </div>
 </section>
 
 <section id="s-all">
-  <div class="top"><span class="logo" aria-label="retrinho">retrinh<svg viewBox="-12 -15 24 30" aria-hidden="true"><circle cx="0" cy="7" r="6.5" fill="none" stroke="currentColor" stroke-width="3.2"/><ellipse cx="0" cy="-1" rx="11" ry="7.5" fill="#F07A5A"/><ellipse cx="0" cy="-9" rx="4.5" ry="5" fill="#F07A5A"/></svg></span><button class="ghost small" id="restart">Refazer</button></div>
-  <h2 id="allTitle">Sua retro</h2>
-  <p class="sub">Toque num card pra compartilhar um só.</p>
-  <div class="row" style="margin-top:12px"><button id="bulk">Baixar tudo</button><button class="ghost" id="replay">Ver em stories</button></div>
+  <div class="top"><span class="logo" aria-label="retrinho">retrinh<svg viewBox="-12 -15 24 30" aria-hidden="true"><circle cx="0" cy="7" r="6.5" fill="none" stroke="currentColor" stroke-width="3.2"/><ellipse cx="0" cy="-1" rx="11" ry="7.5" fill="#F07A5A"/><ellipse cx="0" cy="-9" rx="4.5" ry="5" fill="#F07A5A"/></svg></span></div>
+  <h2 tabindex="-1" id="allTitle">Sua retro</h2>
+  <button id="toPack" style="margin-top:14px">Postar nos stories</button>
+  <button class="vid" id="oneVid" style="margin-top:10px" hidden>Vídeo da retro</button>
+  <p class="note" id="inAppNote" hidden style="margin-top:8px">Pra salvar o vídeo, abra no Safari ou Chrome (⋯ → Abrir no navegador)</p>
+  <div class="row" style="margin-top:10px"><button class="ghost small" id="bulk">Baixar tudo</button><button class="ghost small" id="replay">Ver em stories</button></div>
+  <div class="phone" id="phoneBox" hidden>
+    <b>Mandar pro celular</b>
+    <p>Pra postar nos stories, abra no celular. O link refaz a mesma retro lá (sem as fotos: escolha de novo no celular).</p>
+    <button class="small" id="copyPhone">Copiar link pro celular</button>
+    <p class="note">O link leva o nome e as respostas sobre a criança. Mande só pra você mesmo (no seu WhatsApp ou e-mail).</p>
+  </div>
+  <p class="sub" style="margin-top:16px">Ou toque num card pra compartilhar um só.</p>
   <div class="grid" id="grid"></div>
+  <button class="ghost small" id="restart" style="margin-top:6px">Fazer de outro filho</button>
+</section>
+
+<section id="s-pack">
+  <div class="top"><button class="ghost small" id="packBack">Ver todos os cards</button></div>
+  <h2 tabindex="-1">Seu pacote pros stories</h2>
+  <p class="sub">Os 3 melhores cards e o convite, na ordem de postar.</p>
+  <ol class="pack" id="packList"></ol>
+  <p class="cap"><b>Poste o convite por último e cole o link na figurinha de Link.</b></p>
+  <div class="grow" style="min-height:16px"></div>
+  <button id="packGo">Postar os 4 nos stories</button>
+  <button class="ghost" id="packLink" style="margin-top:10px">Copiar o link da figurinha</button>
+  <p class="hint" id="packHint" role="status" aria-live="polite" style="margin-top:10px"></p>
 </section>
 
 <div class="sheet" id="bulkSheet" role="dialog" aria-modal="true" aria-label="Baixar tudo">
@@ -306,20 +399,29 @@ button:disabled{opacity:.7}
   <div>
     <div class="top"><b>Compartilhar</b><button class="ghost small" id="sheetClose">Fechar</button></div>
     <img id="sheetImg" alt="Card pronto para compartilhar">
-    <video id="sheetVid" playsinline muted loop autoplay controls hidden></video>
+    <div class="vwrap" id="vwrap" hidden><video id="sheetVid" playsinline muted loop autoplay></video><span class="vhint" id="vhint">toque pra ouvir</span></div>
     <button id="doVideo" hidden>Gerar vídeo animado</button>
     <p class="hint" id="sheetHint">No celular, toque e segure a imagem pra salvar ou compartilhar.</p>
     <div class="row">
       <button id="doShare" hidden>Compartilhar</button>
       <button id="doSave" class="ghost" hidden>Salvar imagem</button>
     </div>
+    <p class="hint" style="margin-top:-4px">Link no story do Instagram: <b>figurinha → Link → colar</b></p>
+    <button class="wa" id="doWa">Enviar no WhatsApp</button>
     <div class="cap" id="capText"></div>
-    <button class="ghost" id="doCopy">Copiar legenda</button>
+    <div class="row"><button class="ghost" id="doCopy">Copiar legenda</button><button class="ghost" id="doLink">Copiar link</button></div>
   </div>
 </div>
-<div class="toast" id="toast"></div>
+<div class="sheet" id="confirmSheet" role="dialog" aria-modal="true" aria-labelledby="confirmT">
+  <div>
+    <b id="confirmT" style="font-size:20px">Fazer a retro de outro filho?</b>
+    <p class="sub">As respostas e as fotos desta retro vão ser apagadas. Se ainda não salvou os cards, salve antes.</p>
+    <div class="row"><button class="ghost" id="confirmNo">Cancelar</button><button id="confirmYes">Começar outra</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script type="module" src="js/app.js?v=3"></script>
+<script type="module" src="js/app.js?v=7"></script>
 </body>
 </html>

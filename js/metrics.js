@@ -32,14 +32,20 @@ function normCdf(z) {
   return z > 0 ? 1 - p : p;
 }
 
+// 'f' | 'm'; anything else ('n' = prefer not to say) uses the mean of both WHO curves.
+const sexKey = (sex) => sex === 'f' || sex === 'm' ? sex : 'n';
+const both = (fn) => (fn('m') + fn('f')) / 2;
+
 export function weightPercentile(sex, months, kg) {
-  const [, L, M, S] = interp(WFA[sex === 'f' ? 'f' : 'm'], months);
-  const z = (Math.pow(kg / M, L) - 1) / (L * S);
-  return Math.round(normCdf(z) * 100);
+  const one = (s) => {
+    const [, L, M, S] = interp(WFA[s], months);
+    return normCdf((Math.pow(kg / M, L) - 1) / (L * S)) * 100;
+  };
+  return Math.round(sexKey(sex) === 'n' ? both(one) : one(sex));
 }
 
-const medianKg = (sex, months) => interp(WFA[sex === 'f' ? 'f' : 'm'], months)[2];
-const medianCm = (sex, months) => interp(LFA[sex === 'f' ? 'f' : 'm'], months)[1];
+const medianKg = (sex, months) => { const f = (s) => interp(WFA[s], months)[2]; return sexKey(sex) === 'n' ? both(f) : f(sex); };
+const medianCm = (sex, months) => { const f = (s) => interp(LFA[s], months)[1]; return sexKey(sex) === 'n' ? both(f) : f(sex); };
 
 export function ageDays(birthISO, today = new Date()) {
   const [y, m, d] = birthISO.split('-').map(Number);
@@ -62,6 +68,35 @@ export const PHASES = [
 ];
 export const HABITS = ['feedsPerDay', 'nightWakes', 'minutesPerWake', 'rockMinPerNight', 'diapersPerDay'];
 
+export const RATIO_MIN = 0.7, RATIO_MAX = 1.3;
+
+// Typical ages (months) — approximate WHO/CDC medians. kid: asked from 1 year on.
+export const MILESTONES = [
+  { id: 'sorriso', label: 'Primeiro sorriso', avg: 1.5, from: 1 },
+  { id: 'rolar', label: 'Rolou', avg: 5, from: 3 },
+  { id: 'sentar', label: 'Sentou sozinho', avg: 6, from: 4 },
+  { id: 'dente', label: 'Primeiro dente', avg: 6.5, from: 4 },
+  { id: 'engatinhar', label: 'Engatinhou', avg: 8.5, from: 6 },
+  { id: 'palavra', label: 'Primeira palavra', avg: 12, from: 8, kid: true },
+  { id: 'passos', label: 'Primeiros passos', avg: 12, from: 9, kid: true },
+  { id: 'correr', label: 'Correu', avg: 18, from: 12, kid: true },
+  { id: 'frase', label: 'Primeira frase', avg: 24, from: 15, kid: true },
+  { id: 'desfralde', label: 'Desfraldou', avg: 30, from: 18, kid: true },
+  { id: 'escola', label: 'Primeiro dia na escola', avg: null, from: 6, kid: true }
+];
+
+// Month a milestone happened. 'x' = "happened, don't remember when": the typical age, capped at today.
+// null when it did not happen (or 'x' with no typical age).
+export function milestoneMonth(ms, id, ageMonths = Infinity) {
+  const v = ms?.[id];
+  if (v == null || v === '') return null;
+  if (v === 'x') {
+    const avg = MILESTONES.find(x => x.id === id)?.avg;
+    return avg == null ? null : Math.min(avg, ageMonths);
+  }
+  return Number(v);
+}
+
 export const phaseOf = (days) => PHASES.find(p => days < p.to);
 
 export function defaultsFor(days) {
@@ -77,7 +112,8 @@ export function phaseValue(input, key, phase) {
   if (phase.id === cur.id) return today;
   const o = input.phases?.[phase.id]?.[key];
   if (o != null) return o;
-  const ratio = cur.avg[key] ? Math.min(3, Math.max(0, today / cur.avg[key])) : 1;
+  // Clamped: one unusual answer today must not inflate (or erase) the whole past.
+  const ratio = cur.avg[key] ? Math.min(RATIO_MAX, Math.max(RATIO_MIN, today / cur.avg[key])) : 1;
   return phase.avg[key] * ratio;
 }
 
@@ -92,11 +128,18 @@ function mlPerDay(d, kg) {
 export const band = (days) => days < 365 ? 'bebe' : days < 730 ? '1-2a' : '2-3a';
 
 // Toddlers in free play: ~2.400 steps and ~17 falls per hour (Adolph et al., 2012); ~3 h of play a day.
-const STEPS_DAY = 7100, FALLS_DAY = 50;
+// Diapers: ~R$ 1,20 each (rough average of popular brands, 2026). One "shhh" every 2 s while rocking.
+export const DIAPER_PRICE = 1.2, SHH_EVERY_S = 2;
+const STREAMING_MONTH = 40;   // ~R$ 40 a month for one streaming plan
+
+const STEPS_DAY = 7100, FALLS_DAY = 50, RAMP_START = 0.3, RAMP_DAYS = 60;
+
+// Hours at the breast per day, by age (approx.: many long feeds early, fewer and shorter later).
+const breastHoursDay = (d) => d < 90 ? 3 : d < 180 ? 2.5 : d < 365 ? 1.5 : 0.7;
 
 export function computeMetrics(input) {
   const days = Math.max(1, Math.round(input.days || 0));
-  const sex = input.sex === 'f' ? 'f' : 'm';
+  const sex = sexKey(input.sex);
   const months = days / MONTH;
   const start = days > 365 ? days - 365 : 0;      // the retro covers the last 12 months
   const windowDays = days - start;
@@ -106,8 +149,10 @@ export function computeMetrics(input) {
   const nowKg = input.nowKg || birthKg * medianKg(sex, months) / medianKg(sex, 0);
   const nowCm = input.nowCm || birthCm * medianCm(sex, months) / medianCm(sex, 0);
   const ms = input.milestones || {};
-  const pottyDay = ms.desfralde != null ? ms.desfralde * MONTH : Infinity;
-  const walkDay = ms.passos != null ? ms.passos * MONTH : Infinity;
+  const pottyM = milestoneMonth(ms, 'desfralde', months), walkM = milestoneMonth(ms, 'passos', months);
+  const pottyDay = pottyM != null ? pottyM * MONTH : Infinity;
+  const walkDay = walkM != null ? walkM * MONTH : Infinity;
+  const songFrom = Math.max(start, Math.round(6 * MONTH));   // songs only count from 6 months on
   const breast = bnd === 'bebe' ? ({ peito: 1, misto: .5 }[input.feeding] || 0)
     : bnd === '1-2a' && input.stillBreastfeeds ? 1 : 0;
 
@@ -132,7 +177,12 @@ export function computeMetrics(input) {
     kcal += breast * (d < 180 ? 500 : d < 365 ? 400 : 250);
     heartbeats += (d < 30 ? 140 : d < 365 ? 125 : 110) * 1440;
     sleepHours += d < 90 ? 16 : d < 365 ? 14 : 12.5;
-    if (d >= walkDay) { toddlerSteps += STEPS_DAY; falls += FALLS_DAY; }
+    if (d >= walkDay) {
+      // New walkers start slow: ~30% on day one, full pace after 60 days. Falls halve after 2 years.
+      const ramp = Math.min(1, RAMP_START + (1 - RAMP_START) * (d - walkDay) / RAMP_DAYS);
+      toddlerSteps += STEPS_DAY * ramp;
+      falls += FALLS_DAY * ramp * (d >= 730 ? 0.5 : 1);
+    }
   }
 
   const sum = (k) => byPhase.reduce((t, p) => t + p[k], 0);
@@ -143,7 +193,7 @@ export function computeMetrics(input) {
   const wp = input.nowKg ? weightPercentile(sex, months, input.nowKg) : NaN;
 
   return {
-    days, months, nowKg, nowCm, start, windowDays, band: bnd,
+    days, months, birthKg, birthCm, nowKg, nowCm, start, windowDays, band: bnd,
     milkL: milkMl / 1000,
     feeds: Math.round(sum('feeds')),
     walkKm,
@@ -155,8 +205,13 @@ export function computeMetrics(input) {
     kcal,
     heartbeats,
     sleepHours,
-    toddlerSteps, falls,
-    songPlays: input.song ? (input.songPlaysPerDay || 0) * windowDays : 0,
+    toddlerSteps: Math.round(toddlerSteps), falls: Math.round(falls),
+    walkMonth: walkM, pottyMonth: pottyM,
+    pottyTrained: pottyM != null && pottyDay <= days,
+    diaperCost: Math.round(sum('diapers')) * DIAPER_PRICE,
+    shhs: Math.round(sum('walkKm') / 0.05 * 60 / SHH_EVERY_S),
+    songPlays: input.song ? (input.songPlaysPerDay || 0) * Math.max(0, days - songFrom) : 0,
+    breastfedHours: bfHours(input.breastfedMonths),
     weightPct: Number.isFinite(wp) ? wp : null,
     gainGPerDay: gainKgDay * 1000,
     cmThisYear: nowCm - nowCm * medianCm(sex, start / MONTH) / medianCm(sex, months),
@@ -166,6 +221,15 @@ export function computeMetrics(input) {
     bornSameDayWorld: 365000  // ~133 mi nascimentos/ano no mundo (ONU)
   };
 }
+
+function bfHours(months) {
+  if (!(months > 0)) return 0;
+  let h = 0;
+  for (let d = 0; d < Math.round(months * MONTH); d++) h += breastHoursDay(d);
+  return h;
+}
+
+const fmtN = (n) => n.toLocaleString('pt-BR', { maximumFractionDigits: 0 });
 
 const ROUTES = [
   [21.1, 'uma meia maratona'], [42.2, 'uma maratona inteira'], [58, 'de São Paulo a Jundiaí'],
@@ -184,13 +248,35 @@ export function pickComparison(kind, v) {
       const r = ROUTES.reduce((a, b) => Math.abs(Math.log(v / b[0])) < Math.abs(Math.log(v / a[0])) ? b : a);
       return { n: v / r[0], label: r[1] };
     }
-    case 'hours':
-      return v < 11.4 ? { n: v / 0.75, label: 'episódios de série' }
-        : { n: v / 11.4, label: 'maratonas da trilogia O Senhor dos Anéis (versão estendida)' };
+    case 'hours': {
+      // Under ~11 h: 9 pm soap opera chapters (~45 min). Then football matches (90 min), 38 a season.
+      if (v < 11) { const n = Math.max(1, Math.round(v / 0.75)); return { n, label: 'capítulos da novela das 9', text: `${fmtN(n)} ${n === 1 ? 'capítulo' : 'capítulos'} da novela das 9` }; }
+      const games = v / 1.5, seasons = games / 38;
+      if (games < 30) return { n: games, label: 'jogos de futebol', text: `${fmtN(Math.round(games))} jogos de futebol` };
+      if (games < 38) return { n: games, label: 'jogos de futebol', text: 'quase o Brasileirão inteiro do seu time' };
+      if (seasons < 1.3) return { n: seasons, label: 'Brasileirão', text: 'o Brasileirão inteiro do seu time' };
+      if (seasons < 1.75) return { n: seasons, label: 'Brasileirão', text: 'um Brasileirão e meio do seu time' };
+      const n = Math.round(seasons);
+      return { n, label: 'Brasileirões', text: `uns ${fmtN(n)} Brasileirões inteiros do seu time` };
+    }
     case 'diapers': {
+      // ~2 cm per diaper stacked; ~3 m per building floor.
       const m = v * 0.02;
-      const label = m > 12 ? 'mais alto que um prédio de 4 andares' : m > 5.5 ? 'mais alto que uma girafa' : m > 3 ? 'mais alto que um poste de rua' : 'mais alto que um jogador de basquete';
+      const label = m >= 9 ? `da altura de um prédio de ${Math.round(m / 3)} andares`
+        : m > 5.5 ? 'mais alto que uma girafa'
+        : m > 4.4 ? 'mais alto que um ônibus de dois andares'
+        : m > 3.05 ? 'mais alto que uma cesta de basquete'
+        : m > 2.1 ? 'mais alto que um jogador de basquete'
+        : m >= 1.5 ? 'mais ou menos da sua altura'
+        : m >= 1 ? 'mais alto que o sofá da sala'
+        : m >= 0.6 ? 'da altura do sofá da sala'
+        : 'da altura de um banquinho';
       return { n: m, label, meters: m, kg: v * 0.15 };
+    }
+    case 'money': {
+      const months = v / STREAMING_MONTH;
+      return months < 24 ? { n: Math.max(1, Math.round(months)), label: 'meses de streaming', unit: 'mês' }
+        : { n: Math.round(months / 12), label: 'anos de streaming', unit: 'ano' };
     }
     case 'kcal':
       return { n: v / 2600, label: 'maratonas corridas', brigadeiros: v / 100 };

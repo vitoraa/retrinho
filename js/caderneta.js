@@ -111,12 +111,26 @@ export function cadHeader(ctx, W, text, page, ink, k = 1) {
   }
   ctx.globalAlpha = 1;
 }
-export function cadFooter(ctx, W, H, ink, accent) {
-  wordmark(ctx, 72, H - 74, ink, accent, 38);
+// Footer: wordmark on the left, the address on a butter label on the right, big enough to read on a phone story.
+// bg (optional) is the page color, so the label never melts into a butter page.
+export function cadFooter(ctx, W, H, ink, accent, bg) {
+  ctx.save();
+  wordmark(ctx, 72, H - 60, ink, accent, 40);
+  const size = 38;
+  ctx.font = `700 ${size}px ${TYPE}`;
+  const tw = ctx.measureText(SITE).width, padX = 20, th = 62;
+  const x1 = W - 72, x0 = x1 - tw - padX * 2, y0 = H - 104;
+  const tab = bg && bg.toUpperCase() === PAL.butter ? '#FFFFFF' : PAL.butter;
+  ctx.translate((x0 + x1) / 2, y0 + th / 2); ctx.rotate(-.012);
+  ctx.fillStyle = 'rgba(0,0,0,.14)'; ctx.beginPath(); ctx.roundRect(-(x1 - x0) / 2 + 5, -th / 2 + 6, x1 - x0, th, 8); ctx.fill();
+  ctx.fillStyle = tab; ctx.beginPath(); ctx.roundRect(-(x1 - x0) / 2, -th / 2, x1 - x0, th, 8); ctx.fill();
+  ctx.fillStyle = PAL.ink; ctx.textAlign = 'center';
+  ctx.fillText(SITE, 0, size * .32);
+  ctx.restore();
+  ctx.save();
   ctx.fillStyle = ink; ctx.textAlign = 'right';
-  ctx.font = `400 24px ${TYPE}`; ctx.fillText('faça a do seu filho em', W - 72, H - 96);
-  ctx.font = `700 30px ${TYPE}`; ctx.fillText(SITE, W - 72, H - 60);
-  ctx.textAlign = 'left';
+  ctx.font = `700 26px ${TYPE}`; ctx.fillText('faça a do seu filho em', W - 76, y0 - 14);
+  ctx.restore();
 }
 export function tape(ctx, x, y, w, rot) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
