@@ -20,7 +20,7 @@ export const MARK = (() => {
   return q;
 })();
 const mine = (() => { try { return localStorage.getItem('retrinho_nao_conta') === '1'; } catch { return false; } })();
-const off = mine || !!window.claude || !/^https?:$/.test(location.protocol) || /^(localhost|127\.|\[::1\])/.test(location.hostname); // no counting from local tests
+const off = mine || !!window.claude || !/^https?:$/.test(location.protocol) || /^(localhost|127\.|\[::1\])|\.localhost$/.test(location.hostname); // no counting from local tests
 
 // A/B test of the cover: 'linhas' (animated outlines) or 'cards' (example cards).
 // The draw is kept in this browser so a person sees the same cover on every visit; it says nothing about them.

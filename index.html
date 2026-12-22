@@ -6,7 +6,7 @@
 <title>Retrinho</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob: data: https://eu.i.posthog.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="A retrospectiva do ano do seu filho, em cards e vídeos pra stories. Responda umas perguntas, escolha fotos e descubra números que ninguém te contou. As fotos não saem do seu celular.">
+<meta name="description" content="A retrospectiva do ano do seu filho, em imagens e vídeos pra mandar pra família ou postar. Responda umas perguntas, escolha fotos e descubra números que ninguém te contou. As fotos não saem do seu celular.">
 <meta name="theme-color" content="#1E1A4D">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
@@ -194,6 +194,15 @@ input[aria-invalid=true]{border-color:var(--err)}
 .priv a{display:inline-block;margin-top:4px}
 .box p a{display:inline-block;margin-top:6px}
 button.vid{background:var(--blue);color:#141414}
+.offer{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px;display:grid;gap:10px;margin-top:14px}
+.side .offer{max-width:460px}.side .offer button:not(.ghost){background:#1E1A4D;color:#FFF4E4}.side .offer button.ghost{background:#fff;color:#22183A;box-shadow:inset 0 0 0 1.5px #E4DED4}
+.offer b{font-size:18px}.offer p{margin:0;color:var(--soft);font-size:14px}
+.pv{position:relative;justify-self:center;line-height:0;cursor:pointer}
+.pv canvas{height:min(40vh,360px);aspect-ratio:9/16;border-radius:14px;box-shadow:0 10px 30px #0008}
+.gets{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:15px}
+.gets li{padding-left:24px;position:relative}.gets li::before{content:"✓";position:absolute;left:0;color:var(--yel);font-weight:800}
+.paymsg{border-left:4px solid var(--yel);padding:4px 0 4px 12px;font-weight:700;font-size:15px;margin:12px 0 0}
+.price{display:flex;align-items:baseline;gap:10px}.price b{font-size:30px}.price span{color:var(--soft);font-size:14px}
 .pack{list-style:none;margin:16px 0 14px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .pack li{position:relative}
 .pack img{width:100%;display:block;border-radius:10px;box-shadow:0 6px 18px #0008}
@@ -256,15 +265,16 @@ body:has(#s-cover.on) #app{background:transparent}
 <aside class="side" aria-label="Sobre o Retrinho">
   <span class="logo" aria-label="retrinho">retrinh<svg viewBox="-12 -15 24 30" aria-hidden="true"><circle cx="0" cy="7" r="6.5" fill="none" stroke="currentColor" stroke-width="3.2"/><ellipse cx="0" cy="-1" rx="11" ry="7.5" fill="#F07A5A"/><ellipse cx="0" cy="-9" rx="4.5" ry="5" fill="#F07A5A"/></svg></span>
   <h1>A retro do ano do seu filho, em <em>números que ninguém te contou.</em></h1>
-  <p class="lead">Litros de leite, quilômetros ninando, noites em claro: tudo em cards e vídeos prontos pros stories.</p>
+  <p class="lead">Litros de leite, quilômetros ninando, noites em claro: tudo em imagens e vídeos prontos pra mandar pra família ou postar.</p>
   <ol class="how">
     <li>Conte sobre o bebê e a rotina de vocês</li>
     <li>Escolha até 6 fotos</li>
-    <li>Baixe os cards e os vídeos e poste nos stories</li>
+    <li>Mande as imagens e os vídeos pra família, ou poste</li>
   </ol>
   <div class="sidego"><button id="sideGo">Fazer a retro do meu filho</button><span class="demos" style="display:contents"><button class="ghost" id="sideDemo">Exemplo: 1 mês</button><button class="ghost" id="sideDemo2">Exemplo: 2 anos</button></span><small>Leva 2 minutos. Sem cadastro.</small></div>
+  <div id="resumeSide" hidden></div>
   <p class="privline"><svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span>Suas fotos e respostas não saem do seu aparelho. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></span></p>
-  <div class="qrline"><img src="qr.svg" alt="QR code para abrir o Retrinho no celular"><span>Vai postar nos stories? Aponte a câmera e faça pelo celular.</span></div>
+  <div class="qrline"><img src="qr.svg" alt="QR code para abrir o Retrinho no celular"><span>Prefere fazer no celular? Aponte a câmera dele pra cá.</span></div>
 </aside>
 <div id="app">
 
@@ -273,8 +283,9 @@ body:has(#s-cover.on) #app{background:transparent}
   <div class="bgspace" aria-hidden="true"></div>
   <p class="via" id="viaLine" hidden>Você viu a retro de alguém. Faça a do seu em 2 minutos; as fotos não saem do seu celular.</p>
   <h1 tabindex="-1">A retro do seu filho, em <em>números que ninguém te contou.</em></h1>
-  <p class="sub" style="margin-top:12px">Responda umas perguntas, escolha umas fotos e receba cards prontos pra postar. Leva 2 minutos.</p>
+  <p class="sub" style="margin-top:12px">Responda umas perguntas, escolha umas fotos e receba imagens prontas pra mandar pra família ou postar. Leva 2 minutos.</p>
   <p class="priv" style="margin-top:12px"><svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span><b>Suas respostas e fotos não saem deste aparelho.</b> A gente só conta visitas, sem saber quem é.<br><a href="privacidade.html" target="_blank" rel="noopener">Como cuidamos da privacidade</a></span></p>
+  <div id="resumeBox" hidden></div>
   <div class="grow" style="min-height:16px"></div>
   <div class="fields" style="margin:12px 0 0;gap:10px">
     <button id="go">Fazer a retro do meu filho</button>
@@ -287,7 +298,7 @@ body:has(#s-cover.on) #app{background:transparent}
   <h2 tabindex="-1" id="babyTitle">Quem vamos celebrar?</h2>
   <p class="sub">A idade define as perguntas e as comparações.</p>
   <div class="fields">
-    <label class="f">Como vocês chamam? (primeiro nome ou apelido)<input id="name" type="text" autocomplete="off" maxlength="40" placeholder="Ex.: Theo" aria-describedby="nameHint"><span class="hintf" id="nameHint">Evite sobrenome: o card vai pros stories</span></label>
+    <label class="f">Como vocês chamam? (primeiro nome ou apelido)<input id="name" type="text" autocomplete="off" maxlength="40" placeholder="Ex.: Theo" aria-describedby="nameHint"><span class="hintf" id="nameHint">Evite sobrenome: o nome aparece nas imagens</span></label>
     <div id="sexBox">
       <p style="font-weight:600;font-size:15px;margin-bottom:6px" id="sexQ">Sexo</p>
       <div class="seg" role="radiogroup" aria-labelledby="sexQ" id="sexSeg">
@@ -304,6 +315,7 @@ body:has(#s-cover.on) #app{background:transparent}
         <label><input type="radio" name="feed" id="feed-p" value="peito">Peito</label>
         <label><input type="radio" name="feed" id="feed-x" value="misto">Misto</label>
         <label><input type="radio" name="feed" id="feed-f" value="formula">Fórmula</label>
+        <label><input type="radio" name="feed" id="feed-n" value="naosei">Não sei</label>
       </div>
     </div>
     <div id="bfBox" hidden>
@@ -325,7 +337,7 @@ body:has(#s-cover.on) #app{background:transparent}
           <label class="f">Peso hoje (kg)<input id="nowKg" type="text" inputmode="decimal" maxlength="5" placeholder="Ex.: 7,2"></label>
           <label class="f">Altura hoje (cm)<input id="nowCm" type="text" inputmode="decimal" maxlength="5" placeholder="Ex.: 68"></label>
         </div>
-        <p class="note" style="margin-top:-6px">Se deixar em branco, esses números não aparecem nos cards.</p>
+        <p class="note" style="margin-top:-6px">Se deixar em branco, esses números não aparecem nas imagens.</p>
       </div>
     </div>
     <details class="more" id="moreBox">
@@ -333,7 +345,7 @@ body:has(#s-cover.on) #app{background:transparent}
       <div class="fields">
         <label class="f">Hora do nascimento<input id="birthTime" type="time"></label>
         <label class="f">Nasceu com quantas semanas?<input id="gestWeeks" type="text" inputmode="numeric" maxlength="2" placeholder="Ex.: 39"></label>
-        <label class="tog"><input type="checkbox" id="showFullDate"><span>Mostrar o ano de nascimento nos cards<small>Pra postar em público, a gente esconde o ano.</small></span></label>
+        <label class="tog"><input type="checkbox" id="showFullDate"><span>Mostrar o ano de nascimento nas imagens<small>Pra postar em público, a gente esconde o ano.</small></span></label>
       </div>
     </details>
   </div>
@@ -369,7 +381,7 @@ body:has(#s-cover.on) #app{background:transparent}
 <section id="s-fav">
   <div class="top"><button class="ghost small" data-back>Voltar</button><div class="steps" role="img"></div></div>
   <h2 tabindex="-1" id="favTitle">Do jeitinho dela</h2>
-  <p class="sub">Tudo opcional. É daqui que saem os cards mais pessoais.</p>
+  <p class="sub">Tudo opcional. É daqui que saem as imagens mais pessoais.</p>
   <div class="fields">
     <label class="f">Música mais pedida do ano<input id="song" type="text" autocomplete="off" maxlength="40" placeholder="Ex.: Ciranda Cirandinha"></label>
     <div class="sl"><div class="h"><label for="songPlaysPerDay">Vezes por dia que toca</label><output id="o-songPlaysPerDay"></output></div>
@@ -383,7 +395,7 @@ body:has(#s-cover.on) #app{background:transparent}
 <section id="s-photos">
   <div class="top"><button class="ghost small" data-back>Voltar</button><div class="steps" role="img"></div></div>
   <h2 tabindex="-1">Escolha até 6 fotos</h2>
-  <p class="sub">Elas viram o fundo dos cards.</p>
+  <p class="sub">Elas viram o fundo das imagens.</p>
   <p class="priv" style="margin-top:12px"><svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span><b>Suas respostas e fotos não são enviadas.</b> Ficam só neste aparelho. A gente só conta visitas, sem saber quem é. Pode testar: depois que a página abrir, ligue o modo avião. A retro sai do mesmo jeito.<br><a href="privacidade.html" target="_blank" rel="noopener">Como cuidamos da privacidade</a></span></p>
   <label class="drop" style="margin-top:16px">
     <input id="files" type="file" accept="image/*" multiple aria-describedby="dropT">
@@ -400,16 +412,16 @@ body:has(#s-cover.on) #app{background:transparent}
 </section>
 
 <section id="stories">
-  <h2 class="sr" tabindex="-1">Sua retro em stories</h2>
+  <h2 class="sr" tabindex="-1">Sua retro</h2>
   <img class="story-img" id="storyImg" alt="">
   <canvas class="story-cv" id="storyCv" role="img" hidden></canvas>
   <div class="bars" id="bars"></div>
-  <button class="tap l" id="prev" aria-label="Card anterior"></button>
-  <button class="tap r" id="next" aria-label="Próximo card"></button>
+  <button class="tap l" id="prev" aria-label="Imagem anterior"></button>
+  <button class="tap r" id="next" aria-label="Próxima imagem"></button>
   <div class="paused" id="paused" hidden aria-hidden="true"><svg viewBox="0 0 14 14"><rect x="1" y="0" width="4" height="14" rx="1" fill="currentColor"/><rect x="9" y="0" width="4" height="14" rx="1" fill="currentColor"/></svg>pausado</div>
   <div class="sbar" id="sbar">
     <button class="ghost ic" id="toAll"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor"/></svg>Todos</button>
-    <button class="ghost ic" id="fmt" aria-label="Formato: Stories. Toque pra trocar pra Feed" title="Trocar formato"></button>
+    <button class="ghost ic" id="fmt" aria-label="Trocar o formato" title="Trocar formato"></button>
     <button id="share" style="flex:1">Compartilhar</button>
   </div>
 </section>
@@ -417,30 +429,34 @@ body:has(#s-cover.on) #app{background:transparent}
 <section id="s-all">
   <div class="top"><span class="logo" aria-label="retrinho">retrinh<svg viewBox="-12 -15 24 30" aria-hidden="true"><circle cx="0" cy="7" r="6.5" fill="none" stroke="currentColor" stroke-width="3.2"/><ellipse cx="0" cy="-1" rx="11" ry="7.5" fill="#F07A5A"/><ellipse cx="0" cy="-9" rx="4.5" ry="5" fill="#F07A5A"/></svg></span></div>
   <h2 tabindex="-1" id="allTitle">Sua retro</h2>
-  <button id="toPack" style="margin-top:14px">Postar nos stories</button>
+  <button id="toPack" style="margin-top:14px">Postar no Instagram ou WhatsApp</button>
   <button class="vid" id="oneVid" style="margin-top:10px" hidden>Vídeo da retro</button>
   <p class="note" id="inAppNote" hidden style="margin-top:8px">Pra salvar o vídeo, abra no Safari ou Chrome (⋯ → Abrir no navegador)</p>
-  <div class="row" style="margin-top:10px"><button class="ghost small" id="bulk">Baixar tudo</button><button class="ghost small" id="replay">Ver em stories</button></div>
+  <div class="row" style="margin-top:10px"><button class="ghost small" id="bulk">Baixar tudo</button><button class="ghost small" id="replay">Ver de novo</button></div>
   <div class="phone" id="phoneBox" hidden>
     <b>Mandar pro celular</b>
-    <p>Pra postar nos stories, abra no celular. O link refaz a mesma retro lá (sem as fotos: escolha de novo no celular).</p>
+    <p>Pra postar, é mais fácil pelo celular. O link refaz a mesma retro lá (sem as fotos: escolha de novo no celular).</p>
     <button class="small" id="copyPhone">Copiar link pro celular</button>
     <p class="note">O link leva o nome e as respostas sobre a criança. Mande só pra você mesmo (no seu WhatsApp ou e-mail).</p>
   </div>
-  <p class="sub" style="margin-top:16px">Ou toque num card pra compartilhar um só.</p>
+  <p class="sub" style="margin-top:16px">Ou toque numa imagem pra mandar só ela.</p>
   <div class="grid" id="grid"></div>
+  <details class="more" id="howNumbers" style="margin-top:14px"><summary>De onde vêm esses números?</summary>
+    <p class="note">São estimativas, por diversão. A gente multiplica o que você respondeu pelos dias de vida.</p>
+    <p class="note" id="howPhases" style="margin-top:8px">Bebê muda rápido. Por isso, sua resposta vale pra fase de agora, e as fases que já passaram usam a média de cada idade. Dá pra corrigir essas também, em "Ajustar fases anteriores", na tela da rotina.</p>
+    <p class="note" style="margin-top:8px">Só é exato o que você informou, como datas, peso e altura.</p></details>
   <button class="ghost small" id="restart" style="margin-top:6px">Fazer de outro filho</button>
 </section>
 
 <section id="s-pack">
-  <div class="top"><button class="ghost small" id="packBack">Ver todos os cards</button></div>
-  <h2 tabindex="-1">Seu pacote pros stories</h2>
-  <p class="sub">Os 3 melhores cards e o convite, na ordem de postar.</p>
+  <div class="top"><button class="ghost small" id="packBack">Ver todas as imagens</button></div>
+  <h2 tabindex="-1">Pronto pra postar</h2>
+  <p class="sub">As 3 melhores imagens e o convite, na ordem de postar.</p>
   <ol class="pack" id="packList"></ol>
-  <p class="cap"><b>Poste o convite por último e cole o link na figurinha de Link.</b></p>
+  <p class="cap"><b>Poste o convite por último. No Instagram, toque em figurinhas, escolha Link e cole.</b></p>
   <div class="grow" style="min-height:16px"></div>
-  <button id="packGo">Postar os 4 nos stories</button>
-  <button class="ghost" id="packLink" style="margin-top:10px">Copiar o link da figurinha</button>
+  <button id="packGo">Postar as 4 imagens</button>
+  <button class="ghost" id="packLink" style="margin-top:10px">Copiar o link</button>
   <p class="hint" id="packHint" role="status" aria-live="polite" style="margin-top:10px"></p>
 </section>
 
@@ -453,10 +469,10 @@ body:has(#s-cover.on) #app{background:transparent}
     <button id="bulkGo" hidden>Salvar</button>
   </div>
 </div>
-<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Compartilhar card">
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Compartilhar imagem">
   <div>
     <div class="top"><b>Compartilhar</b><button class="ghost small" id="sheetClose">Fechar</button></div>
-    <img id="sheetImg" alt="Card pronto para compartilhar">
+    <img id="sheetImg" alt="Imagem pronta para compartilhar">
     <div class="vwrap" id="vwrap" hidden><video id="sheetVid" playsinline muted loop autoplay></video><span class="vhint" id="vhint">toque pra ouvir</span></div>
     <button id="doVideo" hidden>Gerar vídeo animado</button>
     <p class="hint" id="sheetHint">No celular, toque e segure a imagem pra salvar ou compartilhar.</p>
@@ -464,22 +480,22 @@ body:has(#s-cover.on) #app{background:transparent}
       <button id="doShare" hidden>Compartilhar</button>
       <button id="doSave" class="ghost" hidden>Salvar imagem</button>
     </div>
-    <p class="hint" style="margin-top:-4px">Link no story do Instagram: <b>figurinha → Link → colar</b></p>
+    <p class="hint" style="margin-top:-4px">Pra pôr o link no Instagram: <b>figurinhas → Link → colar</b></p>
     <button class="wa" id="doWa">Enviar no WhatsApp</button>
     <div class="cap" id="capText"></div>
-    <div class="row"><button class="ghost" id="doCopy">Copiar legenda</button><button class="ghost" id="doLink">Copiar link</button></div>
+    <div class="row"><button class="ghost" id="doCopy">Copiar texto</button><button class="ghost" id="doLink">Copiar link</button></div>
   </div>
 </div>
 <div class="sheet" id="confirmSheet" role="dialog" aria-modal="true" aria-labelledby="confirmT">
   <div>
     <b id="confirmT" style="font-size:20px">Fazer a retro de outro filho?</b>
-    <p class="sub">As respostas e as fotos desta retro vão ser apagadas. Se ainda não salvou os cards, salve antes.</p>
+    <p class="sub" id="confirmP">As respostas e as fotos desta retro vão ser apagadas. Se ainda não salvou as imagens, salve antes.</p>
     <div class="row"><button class="ghost" id="confirmNo">Cancelar</button><button id="confirmYes">Começar outra</button></div>
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script type="module" src="js/app.js?v=17"></script>
+<script type="module" src="js/app.js?v=18"></script>
 </body>
 </html>

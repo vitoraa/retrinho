@@ -1,13 +1,14 @@
-import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=17';
-import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE } from './cards.js?v=17';
-import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=17';
-import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=17';
-import { musicTrack, renderMusic } from './music.js?v=17';
-import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=17';
-import { zipStore } from './zip.js?v=17';
-import { SITE } from './caderneta.js?v=17';
-import { track, CAPA, MARK } from './track.js?v=17';
-import { startBackground } from './capa.js?v=17';
+import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=18';
+import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE } from './cards.js?v=18';
+import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=18';
+import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=18';
+import { musicTrack, renderMusic } from './music.js?v=18';
+import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=18';
+import { zipStore } from './zip.js?v=18';
+import { load, save, drop as forget, draftKey, loadDrafts, newPass, passValid, daysLeft, draftExpired } from './store.js?v=18';
+import { SITE } from './caderneta.js?v=18';
+import { track, CAPA, MARK } from './track.js?v=18';
+import { startBackground } from './capa.js?v=18';
 
 {
 const $ = (id) => document.getElementById(id);
@@ -129,8 +130,8 @@ function syncBabyForm() {
   $(i.stillBreastfeeds ? 'bf-y' : 'bf-n').checked = true;
   ['sex-f', 'sex-m', 'sex-n'].forEach(id => { $(id).checked = id === 'sex-' + i.sex; });
   $('showFullDate').checked = !!i.showFullDate;
-  ['feed-p', 'feed-x', 'feed-f'].forEach(id => { $(id).checked = false; });
-  const feedId = { peito: 'feed-p', misto: 'feed-x', formula: 'feed-f' }[i.feeding];
+  ['feed-p', 'feed-x', 'feed-f', 'feed-n'].forEach(id => { $(id).checked = false; });
+  const feedId = { peito: 'feed-p', misto: 'feed-x', formula: 'feed-f', naosei: 'feed-n' }[i.feeding];
   if (feedId) $(feedId).checked = true;
   updateAge();
 }
@@ -177,7 +178,7 @@ function readBaby() {
   i.birthKg = inRange(measure('birthKg'), .5, 7); i.birthCm = inRange(measure('birthCm'), 25, 65);
   i.nowKg = inRange(measure('nowKg'), 1, 40); i.nowCm = inRange(measure('nowCm'), 35, 140);
   i.gestWeeks = inRange(measure('gestWeeks'), 22, 44);
-  i.feeding = $('feed-p').checked ? 'peito' : $('feed-x').checked ? 'misto' : $('feed-f').checked ? 'formula' : '';
+  i.feeding = $('feed-p').checked ? 'peito' : $('feed-x').checked ? 'misto' : $('feed-f').checked ? 'formula' : $('feed-n').checked ? 'naosei' : '';
   i.stillBreastfeeds = $('bf-y').checked;
   const bnd = i.birth ? band(Math.max(0, ageDays(i.birth))) : 'bebe';
   i.breastfedMonths = bnd !== 'bebe' && !(bnd === '1-2a' && i.stillBreastfeeds) ? inRange(measure('breastfedMonths'), 0, 36) : null;
@@ -408,7 +409,7 @@ function addFiles(list) {
     const img = new Image();
     img.onload = () => drawThumbs();
     img.src = url;
-    photos.push({ url, img });
+    photos.push({ url, img, file: f });
   }
   drawThumbs();
 }
@@ -458,19 +459,21 @@ async function renderAll(fmtName) {
   built.urls[fmtName] = out.map(b => URL.createObjectURL(b));
 }
 
-async function make() {
+async function make({ quick = false, line = '', keep = true } = {}) {
   show('s-gen');
   const inp = fullInput();
   const metrics = computeMetrics(inp);
   if (built) for (const f of ['story', 'feed']) (built.urls[f] || []).forEach(URL.revokeObjectURL);
   built = { metrics, cards: buildCards(metrics, inp), title: periodTitle(metrics.days, inp.year), headline: headline(metrics, inp), urls: {}, blobs: {}, videos: [] };
-  const stopLoader = loader(inp, metrics);
+  const stopLoader = loader(inp, metrics, line);
   await fontsReady();
-  await Promise.all([renderAll(format), new Promise(r => setTimeout(r, 3400))]);
+  await Promise.all([renderAll(format), new Promise(r => setTimeout(r, quick === true ? 600 : 3400))]);
   stopLoader();
-  track('generated', { band: metrics.band, cards: built.cards.length });
+  if (keep) saveDraft().then(refreshResume).catch(() => {});   // with the latest photos
+  if (quick !== true) track('generated', { band: metrics.band, cards: built.cards.length });
   $('allTitle').textContent = appTitle(metrics, inp);
-  openStories(0);
+  $('howPhases').hidden = !pastPhases().length;   // only babies have earlier phases, answered or estimated
+  if (quick === true) { drawGrid(); show('s-all'); } else openStories(0);
 }
 
 // Title of the results screen ("O primeiro mês do Theo", "Os primeiros 7 meses de Lia").
@@ -484,7 +487,7 @@ function appTitle(m, inp) {
 function loaderLines(inp, m) {
   const n = inp.name || (inp.sex === 'f' ? 'a bebê' : inp.sex === 'm' ? 'o bebê' : '');
   if (m.band === 'bebe') return [
-    inp.feeding === 'peito' ? ['heart', 'Contando as mamadas no peito…'] : ['bottle', 'Esquentando a mamadeira…'],
+    inp.feeding === 'peito' ? ['heart', 'Contando as mamadas no peito…'] : inp.feeding === 'naosei' ? ['heart', 'Contando as mamadas…'] : ['bottle', 'Esquentando a mamadeira…'],
     ['diaper', 'Contando fraldas (de longe)…'],
     ['steps', 'Refazendo o caminho do corredor…'],
     ['moon', 'Revivendo as 3 da manhã…'],
@@ -505,8 +508,8 @@ function loaderLines(inp, m) {
   if (m.band === '1-2a') kid.push(['bottle', 'Achando o copo de transição embaixo do sofá…']);
   return kid;
 }
-function loader(inp, m) {
-  const lines = loaderLines(inp, m).sort(() => Math.random() - .5);
+function loader(inp, m, line = '') {
+  const lines = line ? [['heart', line]] : loaderLines(inp, m).sort(() => Math.random() - .5);
   const colors = [PALETTE.butter, PALETTE.sky, PALETTE.lilac, PALETTE.coral, PALETTE.cream];
   const cv = $('genIcon'), ctx = cv.getContext('2d');
   const dpr = Math.min(2, devicePixelRatio || 1);
@@ -640,8 +643,8 @@ function fmtButton() {
   $('fmt').innerHTML = st
     ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2" width="11" height="20" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>'
     : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>';
-  $('fmt').setAttribute('aria-label', st ? 'Formato: Stories. Toque pra trocar pra Feed' : 'Formato: Feed. Toque pra trocar pra Stories');
-  $('fmt').title = st ? 'Formato: Stories (trocar pra Feed)' : 'Formato: Feed (trocar pra Stories)';
+  $('fmt').setAttribute('aria-label', st ? 'Formato em pé. Toque pra trocar pro formato quase quadrado' : 'Formato quase quadrado. Toque pra trocar pro formato em pé');
+  $('fmt').title = st ? 'Formato em pé (trocar pro quase quadrado)' : 'Formato quase quadrado (trocar pro em pé)';
 }
 fmtButton();
 $('fmt').onclick = async () => {
@@ -660,7 +663,8 @@ function drawGrid() {
   $('grid').innerHTML = built.urls[format].map((u, i) => `<button data-i="${i}" aria-label="Compartilhar: ${esc(cardLabel(i))}"><img src="${u}" alt=""></button>`).join('');
   $('oneVid').hidden = !(format === 'story' && videoType());
   $('inAppNote').hidden = $('oneVid').hidden || !inApp();
-  if (!oneBusy) $('oneVid').textContent = built.retroVideo ? 'Ver o vídeo da retro' : 'Vídeo da retro';
+  if (!oneBusy) $('oneVid').textContent = vidLabel();
+  passNote();
   $('phoneBox').hidden = isTouch;
 }
 $('grid').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) openSheet(+b.dataset.i); });
@@ -686,8 +690,8 @@ async function openPack() {
   stopTimer();
   if (!built.urls.story) { $('packList').innerHTML = ''; show('s-pack'); await renderAll('story'); }
   const picks = packPicks(), cta = built.cards.findIndex(c => c.id === 'cta');
-  $('packList').innerHTML = picks.map((i, j) => `<li><b aria-hidden="true">${j + 1}</b><img src="${built.urls.story[i]}" alt="${esc(cardLabel(i))}"><span>${i === cta ? 'Convite (por último)' : `Card ${j + 1}`}</span></li>`).join('');
-  $('packGo').textContent = `Postar os ${picks.length} nos stories`;
+  $('packList').innerHTML = picks.map((i, j) => `<li><b aria-hidden="true">${j + 1}</b><img src="${built.urls.story[i]}" alt="${esc(cardLabel(i))}"><span>${i === cta ? 'Convite (por último)' : `Imagem ${j + 1}`}</span></li>`).join('');
+  $('packGo').textContent = `Postar as ${picks.length} imagens`;
   $('packHint').textContent = '';
   show('s-pack');
 }
@@ -706,19 +710,26 @@ $('packGo').onclick = async () => {
   try {
     const r = await saveOneByOne(files, $('packHint'));
     $('packHint').textContent = r === 'saved-each' ? `${files.length} imagens salvas, na ordem de postar.`
-      : r === 'cancel' ? '' : 'Nesta visualização não dá pra salvar vários arquivos. Toque em cada card na tela de todos os cards e salve um por vez.';
+      : r === 'cancel' ? '' : 'Nesta visualização não dá pra salvar vários arquivos. Volte, toque em cada imagem e salve uma por vez.';
   } finally { packBusy = false; $('packGo').disabled = false; }
 };
 $('packLink').onclick = () => copyStoryLink();
 $('packBack').onclick = () => { drawGrid(); show('s-all'); };
 
 // "Fazer de outro filho": everything about this child goes, only who's in the routine stays.
-$('restart').onclick = () => openDlg('confirmSheet', 'confirmNo');
+$('restart').onclick = () => {
+  if (PAY) $('confirmP').textContent = unlocked()
+    ? `A retro ${dela()} fica guardada neste aparelho, é só voltar à tela inicial. Os vídeos do próximo filho já estão pagos.`
+    : 'As respostas e as fotos desta retro vão ser apagadas. Se ainda não salvou as imagens, salve antes.';
+  openDlg('confirmSheet', 'confirmNo');
+};
 const closeConfirm = () => closeDlg('confirmSheet');
 $('confirmNo').onclick = closeConfirm;
 $('confirmSheet').addEventListener('click', (e) => { if (e.target === $('confirmSheet')) closeConfirm(); });
 $('confirmYes').onclick = () => {
   closeConfirm();
+  if (!(PAY && unlocked())) forget(draftKey(state.input.birth)).then(refreshResume).catch(() => {});   // a paid retro stays, on the cover
+  payMsg('');
   state.input = { caregiver: state.input.caregiver, ...freshChild() };
   state.touched = {};
   photos.forEach(p => URL.revokeObjectURL(p.url)); photos = [];
@@ -755,7 +766,7 @@ function sanitizeInput(o) {
   const pick = (k, list) => { if (list.includes(o[k])) out[k] = o[k]; };
   str('name', 40); str('birth', 10, /^\d{4}-\d{2}-\d{2}$/); str('birthTime', 5, /^\d{2}:\d{2}$/); str('wakeTime', 5, /^\d{2}:\d{2}$/);
   str('song', 40); str('quote', 90); str('firstWord', 30);
-  pick('sex', ['m', 'f', 'n']); pick('caregiver', ['solo', 'casal', 'familia']); pick('feeding', ['', 'peito', 'misto', 'formula']);
+  pick('sex', ['m', 'f', 'n']); pick('caregiver', ['solo', 'casal', 'familia']); pick('feeding', ['', 'peito', 'misto', 'formula', 'naosei']);
   if (typeof o.stillBreastfeeds === 'boolean') out.stillBreastfeeds = o.stillBreastfeeds;
   if (typeof o.showFullDate === 'boolean') out.showFullDate = o.showFullDate;
   num('birthKg', .5, 7); num('birthCm', 25, 65); num('nowKg', 1, 40); num('nowCm', 35, 140);
@@ -881,10 +892,11 @@ function retroPicks() {
   add(at('milk'));
   add(at('walk') >= 0 ? at('walk') : at('bed'));
   add(at('night'));
-  for (const id of PERSONAL) { if (picks.length >= 5) break; add(at(id)); }
-  for (const id of FILLER) { if (picks.length >= 5) break; add(at(id)); }
+  const max = PAY ? 6 : 5;
+  for (const id of PERSONAL) { if (picks.length >= max) break; add(at(id)); }
+  for (const id of FILLER) { if (picks.length >= max) break; add(at(id)); }
   const body = picks.slice(1).sort((a, b) => a - b);
-  const cta = at('cta');
+  const cta = PAY ? -1 : at('cta');   // someone who pays gets the child until the end, not our invite
   return [0, ...body, ...(cta > 0 ? [cta] : [])];
 }
 let oneBusy = false;
@@ -913,21 +925,90 @@ async function recordRetro(onProgress) {
 }
 $('oneVid').onclick = async () => {
   if (oneBusy) return;
+  if (!unlocked()) { openBuy(); return; }
   if (built.retroVideo) { openSheet(RETRO); return; }
   wakeAudio();   // inside the tap, or the browser keeps the audio off
   warnInApp();
   oneBusy = true; $('oneVid').disabled = true;
   try {
+    if (!unlocked()) throw new Error('locked');
     await recordRetro((k) => { $('oneVid').textContent = `Montando o vídeo da retro… ${Math.round(k * 100)}%`; });
     $('oneVid').textContent = 'Ver o vídeo da retro';
     openSheet(RETRO);
   } catch {
-    toast(inApp() ? IN_APP_MSG : 'Não deu pra gravar o vídeo neste aparelho. Os cards continuam disponíveis.', 5000);
-    $('oneVid').textContent = 'Vídeo da retro';
+    toast(inApp() ? IN_APP_MSG : 'Não deu pra gravar o vídeo neste aparelho. As imagens continuam disponíveis.', 5000);
+    $('oneVid').textContent = vidLabel();
   } finally { oneBusy = false; $('oneVid').disabled = false; }
 };
 const videoExt = (b) => b.type.includes('mp4') ? 'mp4' : 'webm';
 const webmNote = 'Este navegador só grava vídeo em WebM, que o WhatsApp e o Instagram às vezes recusam. Se não subir, use a imagem.';
+
+// ---------- What is on sale, if anything ----------
+// The purchase is being tested only on this computer's own address. The published site has none of it:
+// publicar.py takes out everything between the "compra" marks.
+const PRICE = '';
+const PAY = false;
+let passes = [];
+const unlocked = () => !PAY || passValid(passes);
+const dela = () => { const n = state.input.name; return n ? `${gram(state.input.sex).de} ${n}` : 'da retro'; };
+function vidLabel() { return built?.retroVideo ? 'Ver o vídeo da retro' : unlocked() ? 'Vídeo da retro' : `Ver a prévia do vídeo (${PRICE})`; }
+function passNote() {
+  if (!PAY) return;
+  $('passBox').hidden = !unlocked();
+  if (unlocked()) $('passNote').textContent = `Vídeos liberados neste aparelho por mais ${pl(daysLeft(passes), 'dia', 'dias')}, pra todos os seus filhos.`;
+}
+function payMsg(text) { if (!PAY) return; $('payMsg').textContent = text; $('payMsg').hidden = !text; }
+
+// ---------- The retro stays in this browser, so a reload doesn't lose it ----------
+const saveDraft = (ref = '') => save(draftKey(state.input.birth), { at: Date.now(), ref, want: ref ? want : 'retro', input: state.input, touched: state.touched, photos: photos.map(p => p.file).filter(Boolean) });
+async function restoreDraft(draft) {
+  state.input = { ...state.input, ...draft.input }; state.touched = draft.touched || {};
+  photos = await Promise.all((draft.photos || []).map(async (file) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    await new Promise(done => { img.onload = img.onerror = done; img.src = url; });   // works in a background tab too, unlike decode()
+    return { url, img, file };
+  }));
+  syncBabyForm(); drawThumbs();
+}
+// Retros still kept here. The expired ones are deleted on the way.
+async function keptDrafts() {
+  const all = await loadDrafts();
+  return all.filter(d => { if (!draftExpired(d, passes)) return true; forget(draftKey(d.input.birth)).catch(() => {}); return false; });
+}
+async function refreshResume() { try { drawResume(await keptDrafts()); } catch { drawResume([]); } }
+// Opening the site again: offer the retros kept here.
+async function openKept() {
+  const q = new URLSearchParams(location.search), status = PAY ? q.get('status') : null, ref = q.get('ref');
+  if (status) history.replaceState(null, '', location.pathname);
+  try {
+    if (PAY) { passes = await load('passes') || []; payLine(); }
+    const drafts = await keptDrafts();
+    drawResume(drafts);
+    const paid = status && drafts.find(d => d.ref === ref);
+    if (paid) { await backFromPayment(paid, status, ref); return; }
+  } catch { /* storage blocked (private tab): nothing to offer */ }
+  if (status) show('s-cover');
+}
+// One box per child, on the cover: the phone layout and the wide one each have their place for it.
+function drawResume(drafts) {
+  const html = drafts.map((d, i) => {
+    const n = d.input.name, paid = PAY && passValid(passes);
+    return `<div class="offer"><b>Continuar a retro${n ? ` ${gram(d.input.sex).de} ${esc(n)}` : ''}</b><p>${paid ? `Vídeos liberados por mais ${pl(daysLeft(passes), 'dia', 'dias')}. Guardada só neste aparelho.` : 'Guardada só neste aparelho, por 2 dias.'}</p>
+      <div class="row"><button class="small" data-resume="${i}">Continuar</button><button class="ghost small" data-drop="${i}">Apagar daqui</button></div></div>`;
+  }).join('');
+  for (const box of [$('resumeBox'), $('resumeSide')]) {
+    box.hidden = !drafts.length; box.innerHTML = html;
+    box.onclick = async (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.resume) { await restoreDraft(drafts[+b.dataset.resume]); make({ quick: true }); return; }
+      if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Apagar mesmo?'; return; }
+      try { await forget(draftKey(drafts[+b.dataset.drop].input.birth)); toast('Apagada deste aparelho'); }
+      catch { toast('Não deu pra apagar. Tente de novo.'); }
+      refreshResume();
+    };
+  }
+}
+
 
 // ---------- Save everything ----------
 // Outside the Claude frame (the app on its own site) a plain download link works.
@@ -976,13 +1057,13 @@ function openBulk() {
   bulkFiles = null;
   const n = built.cards.length;
   $('bulkVid').hidden = !(format === 'story' && videoType());
-  $('bulkVid').textContent = `Todos os vídeos (~${Math.round(n * 6.3 / 10) * 10 || 60} s)`;
+  $('bulkVid').textContent = unlocked() ? `Todos os vídeos (~${Math.round(n * 6.3 / 10) * 10 || 60} s)` : `Todos os vídeos (no pacote de ${PRICE})`;
   $('bulkImg').textContent = `Todas as imagens (${n + 1})`;
   $('bulkImg').disabled = $('bulkVid').disabled = false;
   $('bulkGo').hidden = true;
   $('bulkHint').textContent = format === 'story'
     ? 'As imagens saem na hora. Os vídeos são montados um por um, com música: deixe esta tela aberta.'
-    : 'Formato Feed: só imagens. Pra vídeos, troque para Stories.';
+    : 'Neste formato só dá pra baixar imagens. Pra vídeos, troque pro formato em pé.';
   openDlg('bulkSheet', 'bulkClose');
 }
 function closeBulk() { if (!bulkBusy) closeDlg('bulkSheet'); }
@@ -1002,6 +1083,7 @@ $('bulkImg').onclick = () => {
 };
 $('bulkVid').onclick = async () => {
   if (bulkBusy) return;
+  if (!unlocked()) { closeBulk(); openBuy('bulk'); return; }
   wakeAudio();
   warnInApp();
   bulkBusy = true; $('bulkImg').disabled = $('bulkVid').disabled = true; $('bulkGo').hidden = true;
@@ -1028,7 +1110,7 @@ $('bulkGo').onclick = async () => {
     toast(r === 'shared' ? 'Pronto!' : r === 'saved' ? 'Arquivo .zip salvo' : `${bulkFiles.length} arquivos salvos`);
     closeBulk();
   }
-  else if (r === 'blocked') $('bulkHint').textContent = 'Nesta visualização não dá pra salvar vários arquivos. Abra a retro no navegador do celular, ou salve um card por vez.';
+  else if (r === 'blocked') $('bulkHint').textContent = 'Nesta visualização não dá pra salvar vários arquivos. Abra a retro no navegador do celular, ou salve uma imagem por vez.';
 };
 
 // ---------- Share sheet ----------
@@ -1053,10 +1135,10 @@ function sheetButtons() {
   $('doSave').hidden = !(downloads || topLevel);
   $('doSave').textContent = sheetVideo ? 'Salvar vídeo' : 'Salvar imagem';
   $('doVideo').hidden = !!sheetVideo || sheetI === RETRO || !animated(sheetI) || !videoType();
-  $('doWa').textContent = canShare ? 'Enviar no WhatsApp' : 'Mandar no WhatsApp (com o link)';
+  $('doWa').textContent = canShare ? 'Enviar no WhatsApp' : sheetVideo ? 'Mandar só o texto no WhatsApp' : 'Mandar no WhatsApp (com o link)';
   $('sheetHint').textContent = sheetVideo
-    ? (!isMp4() ? webmNote : canShare || downloads || topLevel ? 'Vídeo pronto, com música.' : 'Vídeo pronto pra ver aqui. Nesta visualização não dá pra salvar vídeo; a imagem continua disponível.')
-    : isTouch ? 'Toque e segure a imagem pra salvar ou compartilhar.' : 'Salve a imagem e mande pro celular pra postar nos stories.';
+    ? (!isMp4() ? webmNote : canShare ? 'Vídeo pronto, com música.' : downloads || topLevel ? 'Vídeo pronto, com música. Pra mandar no WhatsApp: 1. toque em Salvar vídeo; 2. abra a conversa; 3. anexe o vídeo.' : 'Vídeo pronto pra ver aqui. Nesta visualização não dá pra salvar vídeo; a imagem continua disponível.')
+    : isTouch ? 'Toque e segure a imagem pra salvar ou compartilhar.' : 'Salve a imagem e mande pro celular pra postar.';
 }
 // No native controls over the card: a tap toggles the sound, a small pill says so.
 let vhintT = 0;
@@ -1083,7 +1165,7 @@ function openSheet(i) {
   showSheetVideo();
   if (i !== RETRO) $('sheetImg').src = built.urls[format][i];
   $('capText').textContent = capFor('story');
-  $('doVideo').textContent = 'Gerar vídeo animado';
+  $('doVideo').textContent = unlocked() ? 'Gerar vídeo animado' : `Vídeo animado (no pacote de ${PRICE})`;
   sheetButtons();
   openDlg('sheet', 'sheetClose');
 }
@@ -1094,9 +1176,9 @@ function closeSheet() {
 }
 
 // ---------- Dialogs: focus stays inside while open and goes back to the opener on close ----------
-const DIALOGS = ['sheet', 'bulkSheet', 'confirmSheet'];
+const DIALOGS = ['sheet', 'bulkSheet', 'confirmSheet', 'buySheet'];
 const openers = {};
-const openDialog = () => DIALOGS.map($).find(d => d.classList.contains('on')) || null;
+const openDialog = () => DIALOGS.map($).find(d => d?.classList.contains('on')) || null;
 function openDlg(id, focusId) {
   const a = document.activeElement;
   if (!$(id).contains(a)) openers[id] = a;
@@ -1129,9 +1211,11 @@ addEventListener('keydown', (e) => {
   if ($('bulkSheet').classList.contains('on')) closeBulk();
   else if ($('sheet').classList.contains('on')) closeSheet();
   else if ($('confirmSheet').classList.contains('on')) closeConfirm();
+  else if ($('buySheet')?.classList.contains('on')) closeBuy();
 });
 $('doVideo').onclick = async () => {
   if (busy) return;
+  if (!unlocked()) { closeDlg('sheet'); openBuy(sheetI); return; }
   wakeAudio();
   warnInApp();
   busy = true; $('doVideo').disabled = true;
@@ -1181,13 +1265,13 @@ $('doWa').onclick = async () => {
 const capFor = (via) => withVia(caption(built.metrics, state.input), via);
 async function copyStoryLink() {
   const link = viaURL('story');
-  try { await navigator.clipboard.writeText(link); toast('Link copiado. No story: figurinha → Link → colar'); }
+  try { await navigator.clipboard.writeText(link); toast('Link copiado. No Instagram: figurinhas → Link → colar'); }
   catch { toast(`Link: ${link}`, 5000); }
 }
 $('doLink').onclick = copyStoryLink;
 $('doCopy').onclick = async () => {
-  try { await navigator.clipboard.writeText(capFor('story')); toast('Legenda copiada'); }
-  catch { toast('Selecione o texto da legenda pra copiar'); }
+  try { await navigator.clipboard.writeText(capFor('story')); toast('Texto copiado'); }
+  catch { toast('Selecione o texto pra copiar'); }
 };
 let toastT;
 function toast(msg, ms = 2200) {
@@ -1212,7 +1296,7 @@ $('demo').onclick = () => {
   state.input = { ...freshChild(), caregiver: 'casal', name: 'Theo', birth: daysAgo(33), sex: 'm', birthKg: 3.3, birthCm: 49.5, nowKg: 4.4, nowCm: null, gestWeeks: null,
     feeding: 'peito', milestones: { sorriso: 1 }, phases: {}, birthTime: '03:47', wakeTime: '03:12', ...defaultsAll(33) };
   state.touched = {};
-  make();
+  make({ keep: false });
 };
 $('demo2').onclick = () => {
   const d = 2 * 365 + 40;
@@ -1221,13 +1305,13 @@ $('demo2').onclick = () => {
     milestones: { passos: 12, correr: 17, frase: 22 }, phases: {}, song: 'Ciranda Cirandinha', songPlaysPerDay: 6, words: 320, firstWord: 'auau',
     quote: 'Mamãe, o sol foi dormir na casa dele?', ...defaultsAll(d) };
   state.touched = {};
-  make();
+  make({ keep: false });
 };
-['name', 'birth', 'birthTime', 'birthKg', 'birthCm', 'nowKg', 'nowCm', 'gestWeeks', 'breastfedMonths', 'sex-m', 'sex-f', 'sex-n', 'feed-p', 'feed-x', 'feed-f', 'bf-y', 'bf-n', 'showFullDate'].forEach(id => $(id).addEventListener('input', () => { readBaby(); snap(); }));
+['name', 'birth', 'birthTime', 'birthKg', 'birthCm', 'nowKg', 'nowCm', 'gestWeeks', 'breastfedMonths', 'sex-m', 'sex-f', 'sex-n', 'feed-p', 'feed-x', 'feed-f', 'feed-n', 'bf-y', 'bf-n', 'showFullDate'].forEach(id => $(id).addEventListener('input', () => { readBaby(); snap(); }));
 $('birth').addEventListener('change', () => { readBaby(); snap(); });
 // An error goes away as soon as the parent fixes that field.
 ['sex-m', 'sex-f', 'sex-n'].forEach(id => $(id).addEventListener('change', () => clearErr('sexSeg')));
-['feed-p', 'feed-x', 'feed-f'].forEach(id => $(id).addEventListener('change', () => clearErr('feedSeg')));
+['feed-p', 'feed-x', 'feed-f', 'feed-n'].forEach(id => $(id).addEventListener('change', () => clearErr('feedSeg')));
 $('birth').addEventListener('change', () => { if ($('birth').getAttribute('aria-invalid')) checkBirth(); });
 MEASURES.forEach(([id]) => $(id).addEventListener('input', () => clearErr(id)));
 $('next1').onclick = () => {
@@ -1239,7 +1323,7 @@ $('next1').onclick = () => {
 $('next2').onclick = () => goTo(availableFirsts().length ? 's-firsts' : afterFirsts());
 $('next3').onclick = () => goTo(afterFirsts());
 $('next4').onclick = () => goTo('s-photos');
-$('make').onclick = make;
+$('make').onclick = () => make();
 
 // ---------- Keep progress across page reloads (no photos) ----------
 function snap() { window.claude?.hot?.snapshot?.(() => ({ screen: state.screen, input: state.input, touched: state.touched })); }
@@ -1283,6 +1367,12 @@ function start(saved) {
   }
   drawThumbs();
   cover();
+  if (PAY) {
+    $('payLine').hidden = false;
+    const status = new URLSearchParams(location.search).get('status');
+    if (status) { show('s-gen'); $('genT').textContent = backLine(status); }   // never the cover right after paying
+  }
+  openKept();
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 

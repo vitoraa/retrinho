@@ -1,5 +1,5 @@
-import { SITE } from './caderneta.js?v=17';
-import { pickComparison, MILESTONES, milestoneMonth, DIAPER_PRICE } from './metrics.js?v=17';
+import { SITE } from './caderneta.js?v=18';
+import { pickComparison, MILESTONES, milestoneMonth, DIAPER_PRICE } from './metrics.js?v=18';
 
 // Palette: 6 warm "nursery pop" colors (creme, manteiga, céu, lilás, coral, noite), each reused across cards.
 const C = { cream: '#FFF4E4', butter: '#FFD86B', sky: '#9FD8F5', lilac: '#C9B6FF', coral: '#F07A5A', night: '#1E1A4D' };
@@ -105,9 +105,7 @@ export function headline(m, input) {
   return m.days < 365 ? `${periodTitle(m.days)} ${w.of}` : `O ${year} ${w.of}`;
 }
 
-// Absurd 18-year projections, one per metric (weight joke for weight, height joke for height).
-const heavyCmp = (kg) => kg >= 1000 ? 'Mais que um carro' : kg >= 400 ? 'Mais que um piano'
-  : kg >= 200 ? 'Mais que um leão' : kg >= 100 ? 'Um panda gigante' : 'Um adulto';
+// Absurd 18-year projection, only for height: a joke about a child's weight can hurt.
 const tallCmp = (m) => m > 5.5 ? 'Mais alto que uma girafa' : m > 4.4 ? 'Mais alto que um ônibus' : m > 3.05 ? 'Passa a cesta de basquete' : 'Mais alto que uma porta';
 
 // Breast milk compared to things that are not bottles or soda cans.
@@ -340,7 +338,7 @@ export function buildCards(m, input) {
       add('milk', baby ? {
         kicker: `${name} já tomou`, big, unit: 'de leite',
         shock: `Dá ${nf(mk.n)} ${mk.label}. Em umas ${nf(m.feeds)} mamadas.`,
-        conn: feeding === 'formula' ? 'Cada mamadeira preparada meio dormindo.' : 'Peito e mamadeira, um turno de cada vez.',
+        conn: feeding === 'formula' ? 'Cada mamadeira preparada meio dormindo.' : feeding === 'naosei' ? 'Dia e noite, um gole de cada vez.' : 'Peito e mamadeira, um turno de cada vez.',
         icon: 'bottle'
       } : {
         kicker: `Em ${year}, ${name} tomou`, big: `${nf(m.milkL)} L`, unit: 'de leite',
@@ -413,8 +411,7 @@ export function buildCards(m, input) {
   // Only from measurements the family gave: an average is not this child's growth.
   if (baby && input.birthKg && input.nowKg) {
     const ratio = m.nowKg / m.birthKg, g = Math.max(0, m.gainGPerDay);
-    const w18 = m.proj18WeightKg;
-    const conn = `Aos 18, nesse ritmo: ${nf(w18)} kg. ${heavyCmp(w18)}.`;
+    const conn = 'O colo ficou mais pesado. O braço, mais forte.';
     add('growth', ratio >= 1.5 ? {
       kicker: `${name} já tem`, big: `${nf(ratio, 1)}x`, unit: 'o peso ao nascer',
       shock: `De ${kg(m.birthKg)} para ${kg(m.nowKg)}.`, conn, icon: 'ruler'
