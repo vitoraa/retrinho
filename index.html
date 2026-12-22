@@ -285,6 +285,7 @@ body:has(#s-cover.on) #app{background:transparent}
   <h1 tabindex="-1">A retro do seu filho, em <em>números que ninguém te contou.</em></h1>
   <p class="sub" style="margin-top:12px">Responda umas perguntas, escolha umas fotos e receba imagens prontas pra mandar pra família ou postar. Leva 2 minutos.</p>
   <p class="priv" style="margin-top:12px"><svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span><b>Suas respostas e fotos não saem deste aparelho.</b> A gente só conta visitas, sem saber quem é.<br><a href="privacidade.html" target="_blank" rel="noopener">Como cuidamos da privacidade</a></span></p>
+  <p class="note" id="payLine" hidden style="margin-top:10px;font-size:15px"></p>
   <div id="resumeBox" hidden></div>
   <div class="grow" style="min-height:16px"></div>
   <div class="fields" style="margin:12px 0 0;gap:10px">
@@ -429,8 +430,11 @@ body:has(#s-cover.on) #app{background:transparent}
 <section id="s-all">
   <div class="top"><span class="logo" aria-label="retrinho">retrinh<svg viewBox="-12 -15 24 30" aria-hidden="true"><circle cx="0" cy="7" r="6.5" fill="none" stroke="currentColor" stroke-width="3.2"/><ellipse cx="0" cy="-1" rx="11" ry="7.5" fill="#F07A5A"/><ellipse cx="0" cy="-9" rx="4.5" ry="5" fill="#F07A5A"/></svg></span></div>
   <h2 tabindex="-1" id="allTitle">Sua retro</h2>
+  <p class="paymsg" id="payMsg" role="status" hidden></p>
   <button id="toPack" style="margin-top:14px">Postar no Instagram ou WhatsApp</button>
   <button class="vid" id="oneVid" style="margin-top:10px" hidden>Vídeo da retro</button>
+  <div id="passBox" hidden style="margin-top:8px"><p class="note" id="passNote"></p>
+    <p class="note" style="margin-top:4px">Problema ou reembolso em até 7 dias: <a id="helpWa" style="color:inherit;font-weight:700" target="_blank" rel="noopener"></a>.</p></div>
   <p class="note" id="inAppNote" hidden style="margin-top:8px">Pra salvar o vídeo, abra no Safari ou Chrome (⋯ → Abrir no navegador)</p>
   <div class="row" style="margin-top:10px"><button class="ghost small" id="bulk">Baixar tudo</button><button class="ghost small" id="replay">Ver de novo</button></div>
   <div class="phone" id="phoneBox" hidden>
@@ -445,6 +449,7 @@ body:has(#s-cover.on) #app{background:transparent}
     <p class="note">São estimativas, por diversão. A gente multiplica o que você respondeu pelos dias de vida.</p>
     <p class="note" id="howPhases" style="margin-top:8px">Bebê muda rápido. Por isso, sua resposta vale pra fase de agora, e as fases que já passaram usam a média de cada idade. Dá pra corrigir essas também, em "Ajustar fases anteriores", na tela da rotina.</p>
     <p class="note" style="margin-top:8px">Só é exato o que você informou, como datas, peso e altura.</p></details>
+  <button class="ghost small" id="editPhotos" hidden style="margin-top:6px">Trocar as fotos</button>
   <button class="ghost small" id="restart" style="margin-top:6px">Fazer de outro filho</button>
 </section>
 
@@ -493,9 +498,21 @@ body:has(#s-cover.on) #app{background:transparent}
     <div class="row"><button class="ghost" id="confirmNo">Cancelar</button><button id="confirmYes">Começar outra</button></div>
   </div>
 </div>
+<div class="sheet" id="buySheet" role="dialog" aria-modal="true" aria-labelledby="buyT">
+  <div>
+    <div class="top"><b id="buyT">O vídeo da retro</b><button class="ghost small" id="buyClose">Agora não</button></div>
+    <div class="pv" id="pv"><canvas id="pvCv" width="540" height="960" role="img" aria-label="Prévia do vídeo, com marca d'água"></canvas><span class="vhint" id="pvHint">toque pra ouvir</span></div>
+    <ul class="gets" id="gets"></ul>
+    <div class="price"><b id="buyPrice"></b><span>por família, uma vez só, sem assinatura</span></div>
+    <button id="buyGo">Pagar e liberar</button>
+    <p class="hint" id="buyHint" role="status" aria-live="polite"></p>
+    <p class="note" style="font-size:14px">Pix ou cartão, pelo Mercado Pago. As fotos e respostas não vão junto: ficam guardadas só neste aparelho enquanto você paga.</p>
+    <p class="note" style="font-size:14px">Quem vende: <b id="sellerName"></b>. Não gostou? Peça o dinheiro de volta em até 7 dias pelo WhatsApp <a id="sellerWa" style="color:inherit;font-weight:700;white-space:nowrap" target="_blank" rel="noopener"></a>.</p>
+  </div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script type="module" src="js/app.js?v=18"></script>
+<script type="module" src="js/app.js?v=19"></script>
 </body>
 </html>

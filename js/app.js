@@ -1,14 +1,15 @@
-import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=18';
-import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE } from './cards.js?v=18';
-import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=18';
-import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=18';
-import { musicTrack, renderMusic } from './music.js?v=18';
-import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=18';
-import { zipStore } from './zip.js?v=18';
-import { load, save, drop as forget, draftKey, loadDrafts, newPass, passValid, daysLeft, draftExpired } from './store.js?v=18';
-import { SITE } from './caderneta.js?v=18';
-import { track, CAPA, MARK } from './track.js?v=18';
-import { startBackground } from './capa.js?v=18';
+import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=19';
+import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE } from './cards.js?v=19';
+import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=19';
+import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=19';
+import { musicTrack, renderMusic } from './music.js?v=19';
+import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=19';
+import { zipStore } from './zip.js?v=19';
+import { PURCHASE, selling } from './config.js?v=19';
+import { load, save, drop as forget, draftKey, loadDrafts, newPass, passValid, daysLeft, draftExpired } from './store.js?v=19';
+import { SITE } from './caderneta.js?v=19';
+import { track, CAPA, MARK } from './track.js?v=19';
+import { startBackground } from './capa.js?v=19';
 
 {
 const $ = (id) => document.getElementById(id);
@@ -944,10 +945,10 @@ const videoExt = (b) => b.type.includes('mp4') ? 'mp4' : 'webm';
 const webmNote = 'Este navegador só grava vídeo em WebM, que o WhatsApp e o Instagram às vezes recusam. Se não subir, use a imagem.';
 
 // ---------- What is on sale, if anything ----------
-// The purchase is being tested only on this computer's own address. The published site has none of it:
-// publicar.py takes out everything between the "compra" marks.
-const PRICE = '';
-const PAY = false;
+// One switch, in config.js. It is off: everything is free and none of this shows.
+const PRICE = PURCHASE.price;
+let tabStore = null; try { tabStore = sessionStorage; } catch {}
+const PAY = selling(PURCHASE, location.hostname, location.search, tabStore);
 let passes = [];
 const unlocked = () => !PAY || passValid(passes);
 const dela = () => { const n = state.input.name; return n ? `${gram(state.input.sex).de} ${n}` : 'da retro'; };
@@ -1009,6 +1010,114 @@ function drawResume(drafts) {
   }
 }
 
+// ---------- The purchase itself (only runs when PAY) ----------
+// The preview is the real video, drawn live, with a mark across it. It stops after a few seconds and starts over.
+const PV_SECS = 10, RETRO_FILM = 'retro';
+let pvRaf = 0, pvStart = 0, pvAudio = null, pvBuf = null;
+function drawPreview(x, t, picks) {
+  const j = Math.min(picks.length - 1, Math.floor(t / SEG)), i = picks[j], lt = t - j * SEG;
+  x.save(); x.setTransform(.5, 0, 0, .5, 0, 0);
+  drawFrame(x, built.cards[i], Math.min(stillOf(i), lt * stillOf(i) / (SEG - .8)), built.title, frameOpts(i));
+  x.restore();
+  x.save(); x.translate(270, 480); x.rotate(-.42); x.textAlign = 'center'; x.font = '800 58px Archivo, sans-serif';
+  x.lineWidth = 5; x.strokeStyle = 'rgba(20,16,50,.35)'; x.fillStyle = 'rgba(255,255,255,.62)';
+  for (const y of [-270, 0, 270]) { x.strokeText('PRÉVIA', 0, y); x.fillText('PRÉVIA', 0, y); }
+  x.restore();
+}
+function playPreview() {
+  const x = $('pvCv').getContext('2d'), picks = typeof want === 'number' ? [want] : retroPicks(), end = Math.min(PV_SECS, picks.length * SEG);
+  pvStart = performance.now();
+  const tick = () => {
+    const t = ((performance.now() - pvStart) / 1000) % end;
+    drawPreview(x, t, picks);
+    pvRaf = requestAnimationFrame(tick);
+  };
+  drawPreview(x, 0, picks);
+  cancelAnimationFrame(pvRaf); pvRaf = requestAnimationFrame(tick);
+}
+function stopPreviewSound() { try { pvAudio?.stop(); } catch {} pvAudio = null; $('pvHint').textContent = 'toque pra ouvir'; }
+$('pv').onclick = async () => {
+  if (pvAudio) { stopPreviewSound(); return; }
+  wakeAudio(); if (!audioCtx) return;
+  try {
+    pvBuf ||= await renderMusic({ seed: 'retro-' + built.title, hits: [SEG, 2 * SEG], duration: PV_SECS });
+    if (!$('buySheet').classList.contains('on')) return;
+    pvAudio = audioCtx.createBufferSource(); pvAudio.buffer = pvBuf; pvAudio.loop = true; pvAudio.connect(audioCtx.destination);
+    pvStart = performance.now(); pvAudio.start(); $('pvHint').textContent = 'som ligado';
+  } catch { stopPreviewSound(); }
+};
+let want = RETRO_FILM;   // what the parent tapped: the film, 'bulk', or a card's number
+function openBuy(from = RETRO_FILM) {
+  want = from;
+  stopTimer();
+  const nv = retroPicks().length, secs = Math.round(nv * SEG), own = built.cards.filter(c => c.id !== 'cta').length;
+  $('buyT').textContent = `O vídeo ${dela()}`;
+  $('gets').innerHTML = [`Vídeo da retro com os ${nv} melhores momentos e música (${secs} segundos)`, `Mais um vídeo animado de cada uma das ${own} imagens`,
+    'Trocou as fotos? Refaça quantas vezes quiser por 30 dias, neste aparelho', 'Vale pra todos os seus filhos: pague uma vez só'].map(t => `<li>${t}</li>`).join('');
+  $('buyHint').textContent = inApp() ? 'Antes de pagar, abra no Safari ou Chrome (⋯ → Abrir no navegador). Aqui dentro o vídeo não salva.' : '';
+  $('buyGo').disabled = inApp();
+  $('buyGo').textContent = `Pagar ${PRICE} e liberar`;
+  openDlg('buySheet', 'buyClose');
+  playPreview();
+  track('buy_open');
+}
+function closeBuy() {
+  cancelAnimationFrame(pvRaf); stopPreviewSound(); pvBuf = null;
+  closeDlg('buySheet');
+  if (state.screen === 'stories') startTimer();
+}
+$('buyClose').onclick = closeBuy;
+$('editPhotos').hidden = !PAY;
+$('editPhotos').onclick = () => show('s-photos');
+$('buySheet').addEventListener('click', (e) => { if (e.target === $('buySheet')) closeBuy(); });
+// Never charge for something this phone can't make: a one-second video has to work first.
+async function videoWorks() {
+  const [canvas, ctx] = videoCanvas(), i = retroPicks()[0];
+  const b = await makeVideo({ canvas, duration: 1, onProgress: () => {}, draw: (t) => drawFrame(ctx, built.cards[i], t, built.title, frameOpts(i)), score: { seed: 'teste', hits: [] } });
+  return b.size > 1000;
+}
+$('buyGo').onclick = async () => {
+  wakeAudio();
+  $('buyGo').disabled = true; $('buyGo').textContent = 'Preparando…';
+  let step = 'video';
+  try {
+    if (!await videoWorks()) throw new Error('video');
+    step = 'save';
+    const ref = crypto.randomUUID();
+    await saveDraft(ref);
+    track('buy_go');
+    location.href = `${PURCHASE.checkout}?ref=${ref}`;
+  } catch {
+    $('buyHint').textContent = step === 'video' ? 'Este aparelho não consegue montar o vídeo, então não vamos cobrar. Tente em outro celular ou no computador.'
+      : 'Não deu pra guardar suas fotos neste aparelho, e elas se perderiam no pagamento. Saia da aba anônima ou libere espaço e tente de novo.';
+    $('buyGo').disabled = false; $('buyGo').textContent = `Pagar ${PRICE} e liberar`;
+  }
+};
+// Back from the payment page.
+// The status in the address is only good for this simulation: the real one is asked to the payment provider by the server.
+async function backFromPayment(draft, status, ref) {
+  if (status === 'approved') {
+    passes = [...passes.filter(p => p.ref !== ref), newPass(ref)];
+    await save('passes', passes).catch(() => {});
+    payLine();
+  }
+  await restoreDraft(draft);
+  const line = backLine(status);
+  await make({ quick: true, line });
+  payMsg(line);
+  if (status === 'approved') {
+    track('buy_done');
+    if (typeof draft.want === 'number' && built.cards[draft.want]) { openSheet(draft.want); if (await fastConfig()) $('doVideo').click(); }
+    else if (draft.want === 'bulk') openBulk();
+    else if (await fastConfig()) $('oneVid').click();
+  }
+}
+const backLine = (status) => status === 'approved' ? 'Pagamento confirmado. Vídeos liberados!'
+  : status === 'rejected' ? 'O pagamento não foi aprovado e nada foi cobrado. Você pode tentar de novo.' : 'Nada foi cobrado. Sua retro continua aqui.';
+function payLine() {
+  $('payLine').textContent = passValid(passes) ? `Vídeos liberados pra todos os seus filhos por mais ${pl(daysLeft(passes), 'dia', 'dias')}, neste aparelho.`
+    : `As imagens são grátis. O vídeo com música é opcional: ${PRICE} por família.`;
+}
 
 // ---------- Save everything ----------
 // Outside the Claude frame (the app on its own site) a plain download link works.
@@ -1368,6 +1477,10 @@ function start(saved) {
   drawThumbs();
   cover();
   if (PAY) {
+    const { name, whatsapp, shown } = PURCHASE.seller, wa = (t) => `https://wa.me/${whatsapp}?text=${encodeURIComponent(t)}`;
+    $('buyPrice').textContent = PRICE; $('sellerName').textContent = name;
+    $('sellerWa').textContent = shown; $('sellerWa').href = wa('Oi! Tenho uma dúvida sobre o vídeo do Retrinho.');
+    $('helpWa').textContent = `fale com ${name} no WhatsApp`; $('helpWa').href = wa('Oi! Comprei o vídeo do Retrinho e preciso de ajuda.');
     $('payLine').hidden = false;
     const status = new URLSearchParams(location.search).get('status');
     if (status) { show('s-gen'); $('genT').textContent = backLine(status); }   // never the cover right after paying
