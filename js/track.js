@@ -8,7 +8,21 @@ const KEY = 'phc_HmmUlFmsobnkDBi3HhWQdG4D5137kLdSyTomkppw9Ic'; // public project
 // A random id for this page load only: it dies when the page closes, so visits can't be linked.
 const visit = (crypto.randomUUID?.() || String(Math.random()).slice(2));
 const params = new URLSearchParams(location.search);
-const VIA = /^[a-z0-9_-]{1,20}$/.test(params.get('via') || '') ? params.get('via') : 'direto';
+// Where the visit came from: the mark in our own links (?via=) wins. A plain link has none, so the app the page is open in
+// or the site that linked here tells it. Only one of these names is kept, never the address of that page.
+export function origin(via, referrer, ua) {
+  if (/^[a-z0-9_-]{1,20}$/.test(via || '')) return via;
+  let host = ''; try { host = new URL(referrer).hostname; } catch { /* none, or not an address */ }
+  for (const [name, site, app] of [
+    ['linkedin', /(^|\.)(linkedin\.com|lnkd\.in)$|^com\.linkedin\./, /LinkedInApp/i],
+    ['instagram', /(^|\.)instagram\.com$|^com\.instagram\./, /Instagram/i],
+    ['facebook', /(^|\.)(facebook\.com|fb\.com)$|^com\.facebook\./, /FBAN|FBAV/i],
+    ['whatsapp', /(^|\.)whatsapp\.com$|^com\.whatsapp/, /WhatsApp/i],
+    ['google', /(^|\.)google\.(com|com\.br|[a-z]{2})$|^com\.google\.android\.googlequicksearchbox$/, null]
+  ]) if (site.test(host) || app?.test(ua || '')) return name;
+  return 'direto';
+}
+const VIA = origin(params.get('via'), globalThis.document?.referrer, globalThis.navigator?.userAgent);
 const DEVICE = matchMedia('(pointer: coarse)').matches ? 'celular' : 'computador';
 // The owner's own devices stay out of the counts: open the site once with ?conta=nao (?conta=sim undoes it).
 // The mark is a plain yes/no kept in that browser, and leaves the address so a copied link doesn't carry it.

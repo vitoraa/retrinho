@@ -1,17 +1,17 @@
-import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=31';
-import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE, retroYear, yearTitle, monthsOld } from './cards.js?v=31';
-import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=31';
-import { drawFrame, drawOpening, cardDuration, cardStill, cardHits } from './anim.js?v=31';
-import { timeline, indexAt, cardTime, FADE, MORPH, MIN_CARDS, maxCards } from './film.js?v=31';
-import { musicTrack, renderMusic } from './music.js?v=31';
-import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=31';
-import { zipStore } from './zip.js?v=31';
-import { PURCHASE, selling } from './config.js?v=31';
-import { load, save, drop as forget, draftKey, loadDrafts, newPass, passValid, daysLeft, draftExpired, DRAFT_DAYS } from './store.js?v=31';
-import { SITE, placeCover } from './caderneta.js?v=31';
-import { findFace, warm } from './rosto.js?v=31';
-import { track, flagOn, CAPA, MARK } from './track.js?v=31';
-import { startBackground } from './capa.js?v=31';
+import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=32';
+import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE, retroYear, yearTitle, monthsOld } from './cards.js?v=32';
+import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=32';
+import { drawFrame, drawOpening, cardDuration, cardStill, cardHits } from './anim.js?v=32';
+import { timeline, indexAt, cardTime, FADE, MORPH, MIN_CARDS, maxCards } from './film.js?v=32';
+import { musicTrack, renderMusic } from './music.js?v=32';
+import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=32';
+import { zipStore } from './zip.js?v=32';
+import { PURCHASE, selling } from './config.js?v=32';
+import { load, save, drop as forget, draftKey, loadDrafts, newPass, passValid, daysLeft, draftExpired, DRAFT_DAYS } from './store.js?v=32';
+import { SITE, placeCover } from './caderneta.js?v=32';
+import { findFace, warm } from './rosto.js?v=32';
+import { track, flagOn, CAPA, MARK } from './track.js?v=32';
+import { startBackground } from './capa.js?v=32';
 
 {
 const $ = (id) => document.getElementById(id);
