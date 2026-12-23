@@ -21,6 +21,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="fonts/fonts.css">
+<link rel="preload" as="image" href="img/capa-walk.webp" fetchpriority="high">
 <style>
 /* paper, warm ink, bottle green for actions and numbers, butter for what is selected, coral for the brand */
 :root{color-scheme:light;--bg:#F6F3EE;--ink:#23201C;--soft:#625C53;--card:#FFFFFF;--line:#E4DED4;--edge:#8F877A;--go:#1F4B3F;--goink:#FFF9EE;--yel:#FFD86B;--coral:#D9503A;--err:#B3261E}
@@ -124,11 +125,6 @@ input[type=range]{width:100%;height:44px;accent-color:var(--go);margin:0}
 .thumbs div{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:var(--card)}
 .thumbs img{width:100%;height:100%;object-fit:cover;display:block}
 .thumbs button{position:absolute;top:6px;right:6px;min-height:32px;width:32px;padding:0;font-size:18px;line-height:1;background:#000a;color:#fff}
-.fan{position:relative;flex:none;height:clamp(190px,33vh,330px);margin:6px 0 12px}
-.fan img{position:absolute;top:10px;left:50%;height:calc(100% - 14px);width:auto;aspect-ratio:9/16;border-radius:14px;box-shadow:0 14px 40px #0009;transition:transform .5s;transform:translateX(-50%)}
-.fan img:nth-child(1){transform:translateX(-108%) rotate(-9deg) scale(.9)}
-.fan img:nth-child(3){transform:translateX(8%) rotate(9deg) scale(.9)}
-.fan img:nth-child(2){z-index:2}
 .gen{flex:1;display:grid;place-items:center;text-align:center;gap:14px}
 .gen canvas{width:180px;height:180px;display:block;margin:0 auto 22px}
 .gen-t{font:700 34px/1.15 Caveat,cursive;color:var(--go);max-width:300px;margin:0 auto 6px;min-height:2.6em}
@@ -212,10 +208,9 @@ button.vid{background:var(--yel);color:var(--ink)}
 .pack li b{position:absolute;left:-4px;top:-8px;width:26px;height:26px;border-radius:50%;background:var(--yel);color:var(--ink);display:grid;place-items:center;font-size:14px}
 .pack li span{display:block;font-size:12px;color:var(--soft);text-align:center;margin-top:6px;line-height:1.2}
 #s-cover:has(#viaLine:not([hidden]))>.sub{display:none}
-#s-cover .priv{font-size:13px;padding:10px 12px}
+#s-cover .privline{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--soft);margin-top:12px}#s-cover .privline .lock{flex:none;width:16px;height:16px;margin-top:2px;color:var(--coral)}
 #s-cover h1{font-size:34px}
-@media(max-height:700px){#s-cover>.sub{display:none}.fan{height:clamp(150px,26vh,330px)}}
-@media(prefers-reduced-motion:reduce){.fan img{transition:none}}
+@media(max-height:700px){#s-cover>.sub{display:none}}
 /* cover: light paper with neon outlines that flow from one phase to the next */
 #s-cover{background:transparent}
 body:has(#s-cover.on) #app{background:transparent}
@@ -240,25 +235,28 @@ body:has(#s-cover.on) #app{background:transparent}
 #s-cover a{color:var(--go);text-decoration-color:var(--coral);text-underline-offset:3px}
 #s-cover button:not(.ghost){box-shadow:0 12px 26px -16px var(--go)}
 #s-cover button.ghost{background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
-#s-cover .priv .lock{color:var(--coral)}
 #s-cover h1 em,.side h1 em{font-style:normal;color:var(--coral)}
 
 
-/* cover B: example cards */
-.fan{pointer-events:none}
-.fan img{position:absolute;left:50%;top:0;height:100%;aspect-ratio:9/16;border-radius:10px;background:#fff;
-  box-shadow:0 22px 44px -20px #23201C99,0 2px 6px #23201C1f;
-  transform:translateX(-50%) translateX(calc(var(--i) * var(--k, 44%))) translateY(calc(var(--a) * 3%)) rotate(calc(var(--i) * 6deg));
-  animation:exfloat 7s ease-in-out infinite;animation-delay:calc(var(--i) * -1.3s)}
-@keyframes exfloat{50%{translate:0 -7px}}
-@media (prefers-reduced-motion:reduce){.fan img{animation:none}}
-.bgspace{position:relative}
-.fan-in{position:absolute;inset:4px 0 26px}
+/* cover: a deck of example cards. The slot says where each card sits: 0 front, 1-2 right, 3-4 left (js/app.js turns it). */
+.deck{position:relative;height:100%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.deck img{position:absolute;left:50%;top:50%;height:min(100%,var(--max,80vw));aspect-ratio:9/16;border-radius:12px;object-fit:cover;
+  box-shadow:0 26px 40px -26px #23201Caa,0 0 0 1px #23201C0f;transform:translate(-50%,-50%) scale(.9);
+  transition:transform .9s cubic-bezier(.3,1.15,.4,1),z-index 0s .22s}
+.deck [data-slot="0"]{z-index:5}.deck [data-slot="1"],.deck [data-slot="4"]{z-index:4}.deck [data-slot="2"],.deck [data-slot="3"]{z-index:3}
+.deck.open [data-slot="0"]{transform:translate(-50%,-50%) rotate(-1.5deg)}
+.deck.open [data-slot="1"]{transform:translate(calc(-50% + var(--a,38%)),-49%) rotate(6deg) scale(.88)}
+.deck.open [data-slot="4"]{transform:translate(calc(-50% - var(--a,38%)),-49%) rotate(-7deg) scale(.88)}
+.deck.open [data-slot="2"]{transform:translate(calc(-50% + var(--b,64%)),-46%) rotate(12deg) scale(.76)}
+.deck.open [data-slot="3"]{transform:translate(calc(-50% - var(--b,64%)),-46%) rotate(-13deg) scale(.76)}
+@media (prefers-reduced-motion:reduce){.deck img{transition:none}}
 #s-cover>h1,#s-cover>.sub,#s-cover>.priv{position:relative;z-index:1}
-.fan-wide{display:none}
+.deck-wide{display:none}
+html.capa-cards #s-cover{overflow-x:clip}
+html.capa-cards .bgspace{flex:1 1 0;height:auto;min-height:230px;max-height:460px;margin:4px 0 18px}
+html.capa-cards #s-cover .grow{flex:0 0 12px;min-height:0!important}
 @media(min-width:1000px){
-  .fan-in{display:none}
-  html.capa-cards body:has(#s-cover.on) .fan-wide{display:block;position:fixed;z-index:0;left:50%;right:4%;top:50%;height:min(54vh,500px);transform:translateY(-50%);--k:50%}
+  html.capa-cards body:has(#s-cover.on) .deck-wide{display:block;position:fixed;z-index:0;left:50%;right:3%;top:50%;height:min(68vh,600px);transform:translateY(-50%);--max:38vw;--a:44%;--b:76%}
 }
 </style>
 </head>
@@ -286,7 +284,7 @@ body:has(#s-cover.on) #app{background:transparent}
   <p class="via" id="viaLine" hidden>Você viu a retro de alguém. Faça a do seu em 2 minutos; as fotos não saem do seu celular.</p>
   <h1 tabindex="-1">A retro do seu filho, em <em>números que ninguém te contou.</em></h1>
   <p class="sub" style="margin-top:12px">Responda umas perguntas, escolha umas fotos e receba imagens prontas pra mandar pra família ou postar. Leva 2 minutos.</p>
-  <p class="priv" style="margin-top:12px"><svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span><b>Suas respostas e fotos não saem deste aparelho.</b> A gente só conta visitas, sem saber quem é.<br><a href="privacidade.html" target="_blank" rel="noopener">Como cuidamos da privacidade</a></span></p>
+  <p class="privline"><svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span>Suas fotos e respostas não saem do seu aparelho. <a href="privacidade.html">Privacidade</a></span></p>
   <p class="note" id="payLine" hidden style="margin-top:10px;font-size:15px"></p>
   <div id="resumeBox" hidden></div>
   <div class="grow" style="min-height:16px"></div>
@@ -513,6 +511,6 @@ body:has(#s-cover.on) #app{background:transparent}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script type="module" src="js/app.js?v=23"></script>
+<script type="module" src="js/app.js?v=24"></script>
 </body>
 </html>

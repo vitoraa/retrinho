@@ -1,15 +1,15 @@
-import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=23';
-import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE } from './cards.js?v=23';
-import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=23';
-import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=23';
-import { musicTrack, renderMusic } from './music.js?v=23';
-import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=23';
-import { zipStore } from './zip.js?v=23';
-import { PURCHASE, selling } from './config.js?v=23';
-import { load, save, drop as forget, draftKey, loadDrafts, newPass, passValid, daysLeft, draftExpired } from './store.js?v=23';
-import { SITE } from './caderneta.js?v=23';
-import { track, flagOn, CAPA, MARK } from './track.js?v=23';
-import { startBackground } from './capa.js?v=23';
+import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=24';
+import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE } from './cards.js?v=24';
+import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=24';
+import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=24';
+import { musicTrack, renderMusic } from './music.js?v=24';
+import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=24';
+import { zipStore } from './zip.js?v=24';
+import { PURCHASE, selling } from './config.js?v=24';
+import { load, save, drop as forget, draftKey, loadDrafts, newPass, passValid, daysLeft, draftExpired } from './store.js?v=24';
+import { SITE } from './caderneta.js?v=24';
+import { track, flagOn, CAPA, MARK } from './track.js?v=24';
+import { startBackground } from './capa.js?v=24';
 
 {
 const $ = (id) => document.getElementById(id);
@@ -99,13 +99,25 @@ function drawSteps(id) {
 
 // ---------- Page background: outlines of real scenes, flowing phase to phase ----------
 let coverOn = false;
-// Version B of the cover: a fan of example cards from a sample retro (Bia, 2 anos).
-function cardFan(cls) {
+// The cover's deck: example cards from a sample retro (Theo, 7 months; the photo is from Unsplash, see img/CREDITOS.txt).
+// Each has its own color behind it, so a slow connection never shows blank cards.
+const DECK = [['walk', PALETTE.sage], ['night', PALETTE.night], ['diaper', PALETTE.coral], ['hit', PALETTE.butter], ['milk', PALETTE.sky]];
+function cardDeck(cls) {
   const d = document.createElement('div');
-  d.className = 'fan ' + cls; d.setAttribute('aria-hidden', 'true');
-  // order: back to front; the middle card sits on top
-  d.innerHTML = [[-2, 4], [2, 5], [-1, 2], [1, 3], [0, 1]]
-    .map(([i, n]) => `<img src="img/ex${n}.webp" alt="" decoding="async" style="--i:${i};--a:${Math.abs(i)}">`).join('');
+  d.className = 'deck ' + cls; d.setAttribute('aria-hidden', 'true');
+  d.innerHTML = DECK.map(([n, bg], i) => `<img src="img/capa-${n}.webp" alt=""${i ? ' decoding="async"' : ' decoding="sync" fetchpriority="high"'} data-slot="${i}" style="background:${bg}">`).join('');
+  const turn = () => { for (const im of d.children) im.dataset.slot = (+im.dataset.slot + DECK.length - 1) % DECK.length; };
+  // Opens like a hand of cards once the front one is there, then shows each card once and rests on the first.
+  let left = DECK.length;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const open = () => { if (d.classList.contains('open')) return; requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('open'))); };
+  d.firstChild.decode().then(open, open); setTimeout(open, 2500);
+  const timer = setInterval(() => {
+    if (still || !left) { clearInterval(timer); return; }
+    if (document.hidden || !d.classList.contains('open') || !$('s-cover').classList.contains('on')) return;
+    left--; turn();
+  }, 3200);
+  d.onclick = () => { left = 0; turn(); };   // a tap turns the next card and stops the automatic turning
   return d;
 }
 function cover() {
@@ -113,8 +125,8 @@ function cover() {
   coverOn = true;
   if (CAPA === 'cards') {
     document.documentElement.classList.add('capa-cards');
-    document.querySelector('#s-cover .bgspace').append(cardFan('fan-in'));
-    document.body.append(cardFan('fan-wide'));
+    document.querySelector('#s-cover .bgspace').append(cardDeck('deck-in'));
+    document.body.append(cardDeck('deck-wide'));
     return;
   }
   // the dark screens cover the background everywhere but the cover, so only draw there
