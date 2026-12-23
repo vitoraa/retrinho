@@ -1,17 +1,17 @@
-import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=29';
-import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE, retroYear, yearTitle, monthsOld } from './cards.js?v=29';
-import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=29';
-import { drawFrame, drawOpening, cardDuration, cardStill, cardHits } from './anim.js?v=29';
-import { timeline, indexAt, cardTime, FADE, MORPH, MIN_CARDS, maxCards } from './film.js?v=29';
-import { musicTrack, renderMusic } from './music.js?v=29';
-import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=29';
-import { zipStore } from './zip.js?v=29';
-import { PURCHASE, selling } from './config.js?v=29';
-import { load, save, drop as forget, draftKey, loadDrafts, newPass, passValid, daysLeft, draftExpired, DRAFT_DAYS } from './store.js?v=29';
-import { SITE, placeCover } from './caderneta.js?v=29';
-import { findFace, warm } from './rosto.js?v=29';
-import { track, flagOn, CAPA, MARK } from './track.js?v=29';
-import { startBackground } from './capa.js?v=29';
+import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=30';
+import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE, retroYear, yearTitle, monthsOld } from './cards.js?v=30';
+import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=30';
+import { drawFrame, drawOpening, cardDuration, cardStill, cardHits } from './anim.js?v=30';
+import { timeline, indexAt, cardTime, FADE, MORPH, MIN_CARDS, maxCards } from './film.js?v=30';
+import { musicTrack, renderMusic } from './music.js?v=30';
+import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=30';
+import { zipStore } from './zip.js?v=30';
+import { PURCHASE, selling } from './config.js?v=30';
+import { load, save, drop as forget, draftKey, loadDrafts, newPass, passValid, daysLeft, draftExpired, DRAFT_DAYS } from './store.js?v=30';
+import { SITE, placeCover } from './caderneta.js?v=30';
+import { findFace, warm } from './rosto.js?v=30';
+import { track, flagOn, CAPA, MARK } from './track.js?v=30';
+import { startBackground } from './capa.js?v=30';
 
 {
 const $ = (id) => document.getElementById(id);
@@ -421,11 +421,18 @@ $('firsts').addEventListener('input', (e) => {
 
 // ---------- Photos ----------
 function addFiles(list) {
-  for (const f of [...list].filter(f => f.type.startsWith('image/')).slice(0, 6 - photos.length)) {
+  const files = [...list].filter(f => f.type.startsWith('image/')), room = 6 - photos.length;
+  if (files.length > room) toast('Cabem 6 fotos. Pra trocar, tire uma no ×.', 4000);
+  for (const f of files.slice(0, room)) {
     const url = URL.createObjectURL(f);
     const img = new Image();
     const p = { url, img, file: f };
     img.onload = () => { drawThumbs(); seekFace(p); };
+    img.onerror = () => {   // damaged, or a format this browser can't open (HEIC outside the iPhone)
+      if (!photos.includes(p)) return;
+      photos.splice(photos.indexOf(p), 1); URL.revokeObjectURL(url); drawThumbs();
+      toast('Não deu pra abrir uma das fotos. Tente em JPG ou PNG.', 5000);
+    };
     img.src = url;
     photos.push(p);
   }
@@ -540,7 +547,13 @@ async function renderAll(fmtName) {
   built.urls[fmtName] = out.map(b => URL.createObjectURL(b));
 }
 
-async function make({ quick = false, line = '', keep = true } = {}) {
+let making = false;   // a double tap must not start another
+async function make(opts) {
+  if (making) return;
+  making = true;
+  try { await buildRetro(opts); } finally { making = false; }
+}
+async function buildRetro({ quick = false, line = '', keep = true } = {}) {
   show('s-gen');
   const inp = fullInput();
   const metrics = computeMetrics(inp);
@@ -548,8 +561,11 @@ async function make({ quick = false, line = '', keep = true } = {}) {
   built = { metrics, cards: buildCards(metrics, inp), title: periodTitle(metrics.days, inp.year, inp.birth), headline: headline(metrics, inp), urls: {}, blobs: {}, videos: [], who: appTitle(metrics, inp), chosen: null };
   const stopLoader = loader(inp, metrics, line);
   await fontsReady();
-  await Promise.race([Promise.all(photos.map(p => p.seek)), new Promise(r => setTimeout(r, 8000))]);   // the cards need to know where the faces are
-  await Promise.all([renderAll(format), new Promise(r => setTimeout(r, quick === true ? 600 : 3400))]);
+  const hold = new Promise(r => setTimeout(r, quick === true ? 600 : 3400));
+  let late = true; const mine = built, seeking = Promise.all(photos.map(p => p.seek)).then(() => { late = false; });
+  await Promise.race([seeking, new Promise(r => setTimeout(r, 8000))]);   // the cards need to know where the faces are
+  const redo = late;
+  await Promise.all([renderAll(format), hold]);
   stopLoader();
   if (keep) saveDraft().then(refreshResume).catch(() => {});   // with the latest photos
   keepForm();   // the retro is ready: a reload goes to the cover, which offers it
@@ -557,6 +573,12 @@ async function make({ quick = false, line = '', keep = true } = {}) {
   $('allTitle').textContent = appTitle(metrics, inp);
   $('howPhases').hidden = !pastPhases().length;   // only babies have earlier phases, answered or estimated
   if (quick === true) { drawGrid(); show('s-all'); } else openStories(0);
+  // A slow phone was still looking for faces: the images are drawn again when it ends.
+  if (redo) seeking.then(async () => {
+    for (const f of Object.keys(mine.urls)) { if (built !== mine) return; await renderAll(f); }
+    if (built === mine && state.screen === 's-all') drawGrid();
+    if (keep && built === mine) saveDraft().catch(() => {});   // now with the faces
+  });
 }
 
 // Title of the results screen ("O primeiro mês do Theo", "Os primeiros 7 meses de Lia").
@@ -1113,6 +1135,7 @@ async function restoreDraft(draft) {
     if (draft.faces?.[i]) img.face = draft.faces[i];
     return { url, img, file };
   }));
+  if (!draft.faces) photos.forEach(seekFace);   // kept before the app looked for faces
   syncBabyForm(); drawThumbs();
 }
 // Retros still kept here. The expired ones are deleted on the way.

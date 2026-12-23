@@ -1,5 +1,5 @@
 // Finds the child's face in a photo. Everything happens on the device: the photo only goes to a worker of this page.
-import { best, detect, setWeights } from './rosto-worker.js?v=29';
+import { best, detect, setWeights } from './rosto-worker.js?v=30';
 let worker = null, dead = false, seq = 0, weights = null;
 const waiting = new Map();
 const run = (p) => { waiting.delete(p.id); here(p).then(p.ok, p.no); };

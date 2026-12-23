@@ -1,6 +1,6 @@
 // The top half of the number cards: a real object from the house instead of an icon.
 // drawHero(ctx, spec, t) draws on a 1080×900 area; callers translate and scale it.
-import { HAND, TYPE, PAL as C, seg, outCubic, outBack, hand, wrapText, penFor, fitFont, tape } from './caderneta.js?v=29';
+import { HAND, TYPE, PAL as C, seg, outCubic, outBack, hand, wrapText, penFor, fitFont, tape } from './caderneta.js?v=30';
 
 const rr = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
 // Same "random" every time: the still image, the video and the screen must match.

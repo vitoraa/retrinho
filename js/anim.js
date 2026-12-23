@@ -1,9 +1,9 @@
 // Animated card renderer: drawFrame(ctx, spec, t, title, opts) for t in seconds.
 // The same frame feeds the screen and, later, video export.
-import { lum, rr, drawIcon } from './render.js?v=29';
-import { placeCover, HAND, TYPE, NUM, SANS, PAL, isDark, penFor, gridFor, paper, hand, handHeight, cadHeader, cadFooter, wordmark, tape, wrapText, countUp, fitFont } from './caderneta.js?v=29';
-import { drawHero, heroOn } from './heroes.js?v=29';
-import { drawObjectCard, objDuration, OBJ_HITS } from './objects.js?v=29';
+import { lum, rr, drawIcon } from './render.js?v=30';
+import { placeCover, HAND, TYPE, NUM, SANS, PAL, isDark, penFor, gridFor, paper, hand, handHeight, cadHeader, cadFooter, wordmark, tape, wrapText, countUp, fitFont } from './caderneta.js?v=30';
+import { drawHero, heroOn } from './heroes.js?v=30';
+import { drawObjectCard, objDuration, OBJ_HITS } from './objects.js?v=30';
 
 export const W = 1080, H = 1920;
 const HERO_TOP = 190, HERO_H = 900;
