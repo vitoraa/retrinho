@@ -1,8 +1,8 @@
 // Animated card renderer: drawFrame(ctx, spec, t, title, opts) for t in seconds.
 // The same frame feeds the screen and, later, video export.
-import { lum, rr, drawIcon } from './render.js?v=25';
-import { TYPE, NUM, SANS, PAL, isDark, penFor, gridFor, paper, hand, handHeight, cadHeader, cadFooter, wordmark, tape, wrapText, countUp, fitFont } from './caderneta.js?v=25';
-import { drawObjectCard, objDuration, OBJ_HITS } from './objects.js?v=25';
+import { lum, rr, drawIcon } from './render.js?v=26';
+import { TYPE, NUM, SANS, PAL, isDark, penFor, gridFor, paper, hand, handHeight, cadHeader, cadFooter, wordmark, tape, wrapText, countUp, fitFont } from './caderneta.js?v=26';
+import { drawObjectCard, objDuration, OBJ_HITS } from './objects.js?v=26';
 
 export const W = 1080, H = 1920;
 const HERO_TOP = 190, HERO_H = 900;
@@ -205,9 +205,9 @@ export const cardHits = (spec, layout) => spec.obj ? (OBJ_HITS[spec.obj.kind] ||
 // Something is on the page from the first frame: the header is there, the hero pops in within ~0.3 s.
 const popIn = (t) => .55 + .45 * outBack(seg(t, 0, .35));
 
-export function drawFrame(ctx, spec, t, title, { photo = null, layout = 'polaroid', bpm = 140, page = 0 } = {}) {
+export function drawFrame(ctx, spec, t, title, { photo = null, layout = 'polaroid', bpm = 140, page = 0, video = false } = {}) {
   const cad = spec.cad || { headerText: 'Caderneta', sign: '' };
-  if (spec.obj) { drawObjectCard(ctx, spec.obj.kind, t, { ...spec.obj, ...cad, page }, photo); return; }
+  if (spec.obj) { drawObjectCard(ctx, spec.obj.kind, t, { ...spec.obj, ...cad, page, video }, photo); return; }
   const th = spec.theme;
   const dark = isDark(th.bg);
   const pen = penFor(th.bg);

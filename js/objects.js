@@ -1,7 +1,7 @@
 // "Caderneta" cards: each card is a real object of the first year, drawn on squared paper,
 // with the baby narrating in pen. drawObjectCard(ctx, kind, t, data, photo) for t in seconds.
 import { HAND, TYPE, NUM, SANS, PAL as C, clamp, seg, outCubic, outBack, countUp, wrapText as wrap,
-  paper as paperWH, hand, label, cadHeader, cadFooter, tape, wordmark, typed, SITE, fitFont } from './caderneta.js?v=25';
+  paper as paperWH, hand, label, cadHeader, cadFooter, tape, wordmark, typed, SITE, fitFont } from './caderneta.js?v=26';
 
 const rr = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
 export const W = 1080, H = 1920;
@@ -543,17 +543,21 @@ export function drawCtaPage(ctx, t, d, w = W, h = H) {
   tape(ctx, -440, -50, 120, -.5); tape(ctx, 440, 50, 120, -.5);
   ctx.restore();
 
-  // a pen arrow points to where the link sticker goes
+  // The box is a note to whoever posts the image; in a video everyone who gets it would see it, so it stays out (d.video).
+  if (!d.video) {
+  // a pen arrow, from the address down to the top of the box where the link sticker goes
   const a = seg(t, 2.0, 2.4);
   if (a > 0) {
     ctx.strokeStyle = C.pen; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.beginPath();
     for (let i = 0; i <= 30 * a; i++) {
-      const p = i / 30, x = 170 + p * 50 + Math.sin(p * Math.PI) * 40, y = 1150 + p * 210;
+      const p = i / 30, q = 1 - p;
+      const at = (a, b, c, d) => q ** 3 * a + 3 * q * q * p * b + 3 * q * p * p * c + p ** 3 * d;
+      const x = at(350, 460, 548, 540), y = at(1162, 1146, 1178, 1270);
       i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
     }
     ctx.stroke();
-    if (a >= 1) { ctx.beginPath(); ctx.moveTo(196, 1340); ctx.lineTo(220, 1362); ctx.lineTo(244, 1332); ctx.stroke(); }
+    if (a >= 1) { ctx.beginPath(); ctx.moveTo(512, 1242); ctx.lineTo(540, 1270); ctx.lineTo(566, 1240); ctx.stroke(); }
     ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
   }
 
@@ -571,11 +575,12 @@ export function drawCtaPage(ctx, t, d, w = W, h = H) {
   ctx.font = `700 30px ${TYPE}`; ctx.fillStyle = ink; ctx.textAlign = 'center';
   ctx.fillText(typed('cole aqui o adesivo de link', seg(t, 2.8, 3.4)), 540, by + bh / 2 + 10);
   ctx.textAlign = 'left'; ctx.globalAlpha = 1;
+  }
 
   // thanks, then the wordmark closes the notebook
   ctx.font = `700 64px ${HAND}`;
   const thanks = 'Valeu por ler até a última página.';
-  hand(ctx, thanks, (W - ctx.measureText(thanks).width) / 2, 1650, 64, C.pen, seg(t, 3.3, 4.3), W - 144);
+  hand(ctx, thanks, (W - ctx.measureText(thanks).width) / 2, d.video ? 1400 : 1650, 64, C.pen, d.video ? seg(t, 2.2, 3.2) : seg(t, 3.3, 4.3), W - 144);
   ctx.globalAlpha = .6 + .4 * seg(t, 0, .3);
   ctx.font = `800 64px ${SANS}`;
   const ww = ctx.measureText('retrinh').width + 64 * .7;

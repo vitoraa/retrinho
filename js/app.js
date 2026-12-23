@@ -1,16 +1,16 @@
-import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=25';
-import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE } from './cards.js?v=25';
-import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=25';
-import { drawFrame, drawOpening, cardDuration, cardStill, cardHits } from './anim.js?v=25';
-import { timeline, indexAt, cardTime, FADE, MORPH, MIN_CARDS, maxCards } from './film.js?v=25';
-import { musicTrack, renderMusic } from './music.js?v=25';
-import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=25';
-import { zipStore } from './zip.js?v=25';
-import { PURCHASE, selling } from './config.js?v=25';
-import { load, save, drop as forget, draftKey, loadDrafts, newPass, passValid, daysLeft, draftExpired } from './store.js?v=25';
-import { SITE } from './caderneta.js?v=25';
-import { track, flagOn, CAPA, MARK } from './track.js?v=25';
-import { startBackground } from './capa.js?v=25';
+import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=26';
+import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE } from './cards.js?v=26';
+import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=26';
+import { drawFrame, drawOpening, cardDuration, cardStill, cardHits } from './anim.js?v=26';
+import { timeline, indexAt, cardTime, FADE, MORPH, MIN_CARDS, maxCards } from './film.js?v=26';
+import { musicTrack, renderMusic } from './music.js?v=26';
+import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=26';
+import { zipStore } from './zip.js?v=26';
+import { PURCHASE, selling } from './config.js?v=26';
+import { load, save, drop as forget, draftKey, loadDrafts, newPass, passValid, daysLeft, draftExpired } from './store.js?v=26';
+import { SITE } from './caderneta.js?v=26';
+import { track, flagOn, CAPA, MARK } from './track.js?v=26';
+import { startBackground } from './capa.js?v=26';
 
 {
 const $ = (id) => document.getElementById(id);
@@ -888,7 +888,7 @@ async function recordLive({ canvas: c, duration: D, draw, score, onProgress }) {
 }
 async function recordCard(i, onProgress) {
   if (built.videos[i]) return built.videos[i];
-  const b = built, card = b.cards[i], opts = frameOpts(i), [canvas, ctx] = videoCanvas();
+  const b = built, card = b.cards[i], opts = { ...frameOpts(i), video: true }, [canvas, ctx] = videoCanvas();
   return b.videos[i] = await makeVideo({
     canvas, duration: durOf(i) + .4, onProgress,
     draw: (t) => drawFrame(ctx, card, t, b.title, opts),
@@ -922,7 +922,7 @@ function drawFilmCard(x, b, plan, j, lt) {
   const i = plan.picks[j], card = b.cards[i], { starts, total } = plan.tl;
   const still = cardStill(card, 'polaroid');
   const local = cardTime(lt, (starts[j + 1] ?? total) - starts[j], still, cardDuration(card, 'polaroid') + .4);
-  x.save(); drawFrame(x, card, local, b.title, { ...plan.opts[j], layout: 'polaroid' }); x.restore();
+  x.save(); drawFrame(x, card, local, b.title, { ...plan.opts[j], layout: 'polaroid', video: true }); x.restore();
 }
 function drawFilm(x, t, b, plan) {
   plan.opts ||= plan.picks.map(frameOpts);
@@ -1333,7 +1333,18 @@ function vhint(text, keep) {
   $('vhint').textContent = text; $('vhint').hidden = false;
   if (!keep) vhintT = setTimeout(() => { $('vhint').hidden = true; }, 1300);
 }
+// Full screen inside the page: works the same on every phone, and starts over with sound.
+function bigVideo(on) {
+  const v = $('sheetVid');
+  $('vwrap').classList.toggle('big', on);
+  $('vBig').textContent = on ? 'Fechar' : 'Ver em tela cheia';
+  v.muted = !on;
+  if (on) { v.currentTime = 0; v.play().catch(() => {}); vhint('som ligado'); } else vhint('toque pra ouvir', true);
+}
+const isBig = () => $('vwrap').classList.contains('big');
+$('vBig').onclick = (e) => { e.stopPropagation(); bigVideo(!isBig()); };
 function showSheetVideo() {
+  if (isBig()) bigVideo(false);
   const v = $('sheetVid');
   if (v.src) { URL.revokeObjectURL(v.src); v.removeAttribute('src'); }
   $('vwrap').hidden = !sheetVideo; $('sheetImg').hidden = !!sheetVideo;
@@ -1394,7 +1405,8 @@ $('sheetClose').onclick = closeSheet;
 $('sheet').addEventListener('click', (e) => { if (e.target === $('sheet')) closeSheet(); });
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  if ($('bulkSheet').classList.contains('on')) closeBulk();
+  if (isBig()) bigVideo(false);
+  else if ($('bulkSheet').classList.contains('on')) closeBulk();
   else if ($('sheet').classList.contains('on')) closeSheet();
   else if ($('confirmSheet').classList.contains('on')) closeConfirm();
   else if ($('buySheet')?.classList.contains('on')) closeBuy();

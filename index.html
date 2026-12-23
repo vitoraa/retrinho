@@ -147,6 +147,10 @@ input[type=range]{width:100%;height:44px;accent-color:var(--go);margin:0}
 .paused svg{width:14px;height:14px}
 .vwrap{position:relative;justify-self:center;cursor:pointer;line-height:0}
 .vwrap video{display:block}
+.vbig{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);min-height:44px;padding:0 16px;font-size:14px;line-height:1;white-space:nowrap;background:#fffffff2;color:var(--ink);box-shadow:0 2px 10px #0004}
+.vwrap.big{position:fixed;inset:0;z-index:30;background:#000;display:grid;place-items:center}
+.sheet .vwrap.big video{width:100%;height:100%;max-height:none;object-fit:contain;border-radius:0;box-shadow:none}
+.vwrap.big .vbig{left:auto;right:14px;bottom:auto;top:max(14px,env(safe-area-inset-top));transform:none}
 .vhint{position:absolute;left:50%;top:44%;transform:translateX(-50%);background:#000b;color:#fff;font:700 13px/1 Archivo,sans-serif;padding:8px 12px;border-radius:999px;pointer-events:none;white-space:nowrap}
 button.wa{background:#25D366;color:#0B2E17}
 .phone{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px;display:grid;gap:10px;margin:14px 0 0}
@@ -486,7 +490,7 @@ html.capa-cards #s-cover .grow{flex:0 0 12px;min-height:0!important}
   <div>
     <div class="top"><b>Compartilhar</b><button class="ghost small" id="sheetClose">Fechar</button></div>
     <img id="sheetImg" alt="Imagem pronta para compartilhar">
-    <div class="vwrap" id="vwrap" hidden><video id="sheetVid" playsinline muted loop autoplay></video><span class="vhint" id="vhint">toque pra ouvir</span></div>
+    <div class="vwrap" id="vwrap" hidden><video id="sheetVid" playsinline muted loop autoplay></video><span class="vhint" id="vhint">toque pra ouvir</span><button class="vbig" id="vBig">Ver em tela cheia</button></div>
     <button id="doVideo" hidden>Gerar vídeo animado</button>
     <p class="hint" id="sheetHint">No celular, toque e segure a imagem pra salvar ou compartilhar.</p>
     <div class="row">
@@ -530,6 +534,6 @@ html.capa-cards #s-cover .grow{flex:0 0 12px;min-height:0!important}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script type="module" src="js/app.js?v=25"></script>
+<script type="module" src="js/app.js?v=26"></script>
 </body>
 </html>
