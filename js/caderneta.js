@@ -8,7 +8,7 @@ export const TYPE = '"Courier Prime", "Courier New", monospace';
 export const NUM = '"Archivo Narrow", "Arial Narrow", sans-serif';
 export const SANS = '"Archivo", Helvetica, Arial, sans-serif';
 export const CAD_FONTS = ['700 40px "Archivo Narrow"', '800 40px "Archivo"', '600 40px "Archivo"', '500 40px "Archivo"', '700 40px "Caveat"', '400 40px "Courier Prime"', '700 40px "Courier Prime"'];
-export const PAL = { cream: '#FFF4E4', butter: '#FFD86B', sky: '#9FD8F5', lilac: '#C9B6FF', coral: '#F07A5A', coralDeep: '#D9503A', night: '#1E1A4D', ink: '#2B1D3A', pen: '#2D3E9B' };
+export const PAL = { cream: '#FFF4E4', butter: '#FFD86B', sky: '#9FD8F5', sage: '#BCD9C1', coral: '#F07A5A', coralDeep: '#D9503A', night: '#14304A', ink: '#23201C', pen: '#2D3E9B' };
 
 export const clamp = (x) => Math.max(0, Math.min(1, x));
 export const seg = (t, a, b) => clamp((t - a) / (b - a));
@@ -23,7 +23,7 @@ const lum = (hex) => {
 };
 export const isDark = (hex) => lum(hex) < .2;
 // Pen color that reads on a background: blue ballpoint on paper, butter on the night pages.
-export const penFor = (bg) => isDark(bg) ? PAL.butter : lum(bg) < .4 ? '#1B1340' : PAL.pen;
+export const penFor = (bg) => isDark(bg) ? PAL.butter : lum(bg) < .4 ? '#14283D' : PAL.pen;
 
 export function countUp(big, k) {
   const m = big.match(/^([~+]?)(\d[\d.]*(?:,\d+)?)(.*)$/);
@@ -47,6 +47,13 @@ export function wrapText(ctx, text, maxW) {
   return out;
 }
 
+// Sets the biggest font (font(size) → css font) in which the text fits maxW, and returns its size.
+export function fitFont(ctx, text, maxW, size, font, min = 20) {
+  ctx.font = font(size);
+  while (ctx.measureText(text).width > maxW && size > min) { size -= 1; ctx.font = font(size); }
+  return size;
+}
+
 export function paper(ctx, W, H, bg, line, a = .5) {
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
   ctx.save(); ctx.strokeStyle = line; ctx.globalAlpha = a; ctx.lineWidth = 2;
@@ -55,7 +62,7 @@ export function paper(ctx, W, H, bg, line, a = .5) {
   ctx.restore();
 }
 // Grid color that suits a page color.
-export const gridFor = (bg) => isDark(bg) ? [PAL.lilac, .08] : bg.toUpperCase() === PAL.cream ? [PAL.sky, .55] : ['#FFFFFF', .38];
+export const gridFor = (bg) => isDark(bg) ? [PAL.sage, .08] : bg.toUpperCase() === PAL.cream ? [PAL.sky, .55] : ['#FFFFFF', .38];
 
 // Pen writing: text appears left to right, line by line. Returns the y of the last line.
 export function hand(ctx, text, x, y, size, color, k, maxW, lh = 1.05) {
@@ -67,7 +74,9 @@ export function hand(ctx, text, x, y, size, color, k, maxW, lh = 1.05) {
   lines.forEach((l, i) => {
     const w = Math.min(widths[i], left); left -= w;
     if (w <= 0) return;
-    ctx.save(); ctx.beginPath(); ctx.rect(x - 10, y + i * size * lh - size, w + 14, size * 1.4); ctx.clip();
+    ctx.save();
+    // Clip only while the line is being written: slanted letters ("?", "f") reach past the measured width.
+    if (w < widths[i] - .5) { ctx.beginPath(); ctx.rect(x - size * .3, y + i * size * lh - size * 1.2, w + size * .3, size * 1.8); ctx.clip(); }
     ctx.fillText(l, x, y + i * size * lh);
     ctx.restore();
   });
@@ -101,10 +110,11 @@ export function wordmark(ctx, x, y, ink, accent, size = 40) {
 }
 export function cadHeader(ctx, W, text, page, ink, k = 1) {
   ctx.globalAlpha = k;
-  ctx.font = `700 28px ${TYPE}`;
+  // A long name drops the period ("· Retro 2026"), then shrinks; it is never cut.
   let s = text.toUpperCase();
-  while (ctx.measureText(s).width > W - 300 && s.length > 8) s = s.slice(0, -2);
-  label(ctx, s === text.toUpperCase() ? s : s.trimEnd() + '…', 72, 118, ink, 1, 28);
+  ctx.font = `700 28px ${TYPE}`;
+  if (ctx.measureText(s).width > W - 300) s = s.split(' · ')[0];
+  label(ctx, s, 72, 118, ink, 1, fitFont(ctx, s, W - 300, 28, z => `700 ${z}px ${TYPE}`, 16));
   if (page) {
     ctx.font = `700 46px ${HAND}`; ctx.fillStyle = ink; ctx.textAlign = 'right';
     ctx.fillText(`pág. ${page}`, W - 72, 120); ctx.textAlign = 'left';

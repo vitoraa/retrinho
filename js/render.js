@@ -1,8 +1,8 @@
 // Draws share-ready cards on canvas at final resolution.
 
 export const SIZES = { story: [1080, 1920], feed: [1080, 1350] };
-import { NUM, SANS, TYPE, CAD_FONTS, PAL, paper, gridFor, penFor, isDark, cadHeader, cadFooter, hand, handHeight, tape } from './caderneta.js?v=20';
-import { drawCtaPage } from './objects.js?v=20';
+import { NUM, SANS, TYPE, CAD_FONTS, PAL, paper, gridFor, penFor, isDark, cadHeader, cadFooter, hand, handHeight, tape } from './caderneta.js?v=21';
+import { drawCtaPage } from './objects.js?v=21';
 const DISPLAY = NUM;
 const BODY = SANS;
 const MARK = 'retrinho · faça a retro do seu filho';
@@ -236,8 +236,8 @@ export function renderSummary(cards, photos, format, info) {
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const ctx = c.getContext('2d');
-  const t = { bg: '#1E1A4D', ink: '#FFF4E4', accent: '#FFD86B' };
-  paper(ctx, W, H, t.bg, PAL.lilac, .08);
+  const t = { bg: '#14304A', ink: '#FFF4E4', accent: '#FFD86B' };
+  paper(ctx, W, H, t.bg, PAL.sage, .08);
   cadHeader(ctx, W, `${cards[0]?.cad?.headerText || 'Caderneta'} · ${info.period}`, 0, t.ink);
 
   const story = format === 'story';
@@ -262,7 +262,7 @@ export function renderSummary(cards, photos, format, info) {
     if (!card) continue;
     ctx.save();
     rr(ctx, x, yy, tw, th, 22); ctx.clip();
-    ctx.fillStyle = card.theme.bg === t.bg ? '#2E2966' : card.theme.bg; ctx.fillRect(x, yy, tw, th);
+    ctx.fillStyle = card.theme.bg === t.bg ? '#21425F' : card.theme.bg; ctx.fillRect(x, yy, tw, th);
     if (tiles[i]) drawCover(ctx, tiles[i], x, yy, tw, th);
     else drawIcon(ctx, card.icon, x + tw / 2, yy + th / 2, tw * .55, card.theme.accent, card.theme.ink);
     ctx.restore();

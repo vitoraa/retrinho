@@ -1,7 +1,7 @@
 // "Caderneta" cards: each card is a real object of the first year, drawn on squared paper,
 // with the baby narrating in pen. drawObjectCard(ctx, kind, t, data, photo) for t in seconds.
 import { HAND, TYPE, NUM, SANS, PAL as C, clamp, seg, outCubic, outBack, countUp, wrapText as wrap,
-  paper as paperWH, hand, label, cadHeader, cadFooter, tape, wordmark, typed, SITE } from './caderneta.js?v=20';
+  paper as paperWH, hand, label, cadHeader, cadFooter, tape, wordmark, typed, SITE, fitFont } from './caderneta.js?v=21';
 
 const rr = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
 export const W = 1080, H = 1920;
@@ -59,8 +59,9 @@ function pulseira(ctx, t, d, photo) {
   ctx.save(); ctx.beginPath(); ctx.rect(-272, -322, 544, 544); ctx.clip();
   if (photo) cover(ctx, photo, -272, -322, 544, 544); else { ctx.fillStyle = C.sky; ctx.fillRect(-272, -322, 544, 544); }
   ctx.restore();
-  ctx.font = `700 54px ${HAND}`; ctx.fillStyle = C.pen;
-  ctx.fillText([d.sign, d.birthShort].filter(Boolean).join(', '), -250, 296);
+  const cap = [d.sign, d.birthShort].filter(Boolean).join(', ');
+  fitFont(ctx, cap, 510, 54, z => `700 ${z}px ${HAND}`, 24); ctx.fillStyle = C.pen;
+  ctx.fillText(cap, -250, 296);
   tape(ctx, 0, -350, 230, -.06);
   ctx.restore();
   }
@@ -70,18 +71,17 @@ function pulseira(ctx, t, d, photo) {
   ctx.save();
   ctx.translate(540 - (1 - slide) * 1500, 1150); ctx.rotate(-.06);
   ctx.fillStyle = 'rgba(0,0,0,.16)'; rr(ctx, -720 + 10, -78 + 14, 1440, 156, 30); ctx.fill();
-  ctx.fillStyle = C.lilac; rr(ctx, -720, -78, 1440, 156, 30); ctx.fill();
-  ctx.strokeStyle = 'rgba(34,19,63,.10)'; ctx.lineWidth = 4;
+  ctx.fillStyle = C.sage; rr(ctx, -720, -78, 1440, 156, 30); ctx.fill();
+  ctx.strokeStyle = 'rgba(22,51,42,.10)'; ctx.lineWidth = 4;
   for (let x = -700; x < 720; x += 22) { ctx.beginPath(); ctx.moveTo(x, -70); ctx.lineTo(x, 70); ctx.stroke(); }
   ctx.fillStyle = C.cream;
   for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(400 + i * 52, 0, 13, 0, 7); ctx.fill(); }
   // label
   ctx.fillStyle = '#FFFFFF'; rr(ctx, -360, -64, 720, 128, 12); ctx.fill();
-  ctx.strokeStyle = 'rgba(43,29,58,.25)'; ctx.lineWidth = 2; rr(ctx, -360, -64, 720, 128, 12); ctx.stroke();
+  ctx.strokeStyle = 'rgba(35,32,28,.25)'; ctx.lineWidth = 2; rr(ctx, -360, -64, 720, 128, 12); ctx.stroke();
   const k = seg(t, 1.4, 2.8);
   const field = (lab, v) => blank(v) ? '' : `${lab}: ${v}`;
-  let rn = field('RN', blank(d.sign) ? '' : d.sign.toUpperCase());
-  if (rn.length > 31) rn = rn.slice(0, 30) + '…';
+  const rn = field('RN', blank(d.sign) ? '' : d.sign.toUpperCase());
   // Date may come without the year ("19/11", the default) or empty; the time gets its own field so the row reads as a form.
   const line = (...f) => f.filter(Boolean).join('  ');
   const rows = [rn, line(field('NASC', d.birthDate), field('HORA', d.birthTime)), line(field('PESO', d.weight), field('EST', d.length))].filter(Boolean);
@@ -90,7 +90,7 @@ function pulseira(ctx, t, d, photo) {
   let shown = Math.round(total * k);
   rows.forEach((r, i) => {
     const n = Math.min(r.length, shown); shown -= n;
-    ctx.font = `${i ? 400 : 700} ${i ? 30 : 34}px ${TYPE}`; ctx.fillStyle = C.ink;
+    fitFont(ctx, r, 672, i ? 30 : 34, z => `${i ? 400 : 700} ${z}px ${TYPE}`); ctx.fillStyle = C.ink;
     ctx.fillText(r.slice(0, n), -336, top + i * 38);
   });
   // snap button
@@ -250,7 +250,7 @@ function moon(ctx, x, y, s, color, hole) {
   ctx.restore();
 }
 function baba(ctx, t, d, photo) {
-  paper(ctx, C.night, C.lilac, .08);
+  paper(ctx, C.night, C.sage, .08);
   header(ctx, d, C.cream, t);
   const cry = (tt) => [1.0, 1.7, 2.3, 2.6].reduce((m, p) => Math.max(m, tt > p ? Math.exp(-(tt - p) * 4) : 0), 0);
   const c = cry(t);
@@ -269,12 +269,12 @@ function baba(ctx, t, d, photo) {
   // body
   ctx.fillStyle = 'rgba(0,0,0,.35)'; rr(ctx, -bw / 2 + 16, -bh / 2 + 22, bw, bh, 90); ctx.fill();
   ctx.fillStyle = '#F6F2EA'; rr(ctx, -bw / 2, -bh / 2, bw, bh, 90); ctx.fill();
-  ctx.strokeStyle = C.lilac; ctx.lineWidth = 10; rr(ctx, -bw / 2 + 5, -bh / 2 + 5, bw - 10, bh - 10, 86); ctx.stroke();
+  ctx.strokeStyle = C.sage; ctx.lineWidth = 10; rr(ctx, -bw / 2 + 5, -bh / 2 + 5, bw - 10, bh - 10, 86); ctx.stroke();
   // sound lights on the top edge
   const lit = Math.round(c * 5);
   const leds = ['#5FD98A', '#5FD98A', C.butter, C.coral, C.coralDeep];
   for (let i = 0; i < 5; i++) {
-    ctx.fillStyle = i < lit ? leds[i] : 'rgba(43,29,58,.14)';
+    ctx.fillStyle = i < lit ? leds[i] : 'rgba(35,32,28,.14)';
     rr(ctx, -100 + i * 42, -bh / 2 + 22, 30, 12, 6); ctx.fill();
   }
   // screen
@@ -290,7 +290,7 @@ function baba(ctx, t, d, photo) {
   // top bar: room name, signal, battery
   const tg = ctx.createLinearGradient(0, sy, 0, sy + 90); tg.addColorStop(0, 'rgba(0,0,0,.6)'); tg.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = tg; ctx.fillRect(sx, sy, sw, 90);
-  ctx.font = `500 28px ${SANS}`; ctx.fillStyle = '#FFFFFF';
+  fitFont(ctx, d.room, sw - 220, 28, z => `500 ${z}px ${SANS}`, 16); ctx.fillStyle = '#FFFFFF';
   ctx.fillText(d.room, sx + 28, sy + 46);
   for (let i = 0; i < 4; i++) { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(sx + sw - 170 + i * 14, sy + 48 - (i + 1) * 7, 9, (i + 1) * 7); }
   ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3; rr(ctx, sx + sw - 96, sy + 22, 52, 26, 6); ctx.stroke();
@@ -396,7 +396,7 @@ function heart(ctx, x, y, s, color) {
   ctx.restore();
 }
 function gota(ctx, t, d) {
-  const bg = C.lilac, ink = '#22133F';
+  const bg = C.sage, ink = '#16332A';
   paper(ctx, bg, '#FFFFFF', .38);
   header(ctx, d, ink, t);
   const { cx, tip, cy, r } = GOTA, bot = cy + r, top = tip + 50, bh = bot - top;
@@ -421,7 +421,7 @@ function gota(ctx, t, d) {
   const pop = .9 + .1 * outBack(seg(t, 0, .35));
   ctx.save();
   ctx.translate(cx, bot); ctx.scale(pop, pop); ctx.translate(-cx, -bot);
-  ctx.save(); ctx.translate(14, 18); ctx.fillStyle = 'rgba(34,19,63,.16)'; ctx.fill(path); ctx.restore();
+  ctx.save(); ctx.translate(14, 18); ctx.fillStyle = 'rgba(22,51,42,.16)'; ctx.fill(path); ctx.restore();
   ctx.fillStyle = 'rgba(255,255,255,.42)'; ctx.fill(path);
   ctx.save(); ctx.clip(path);
   ctx.fillStyle = '#FFF8EC';
@@ -430,7 +430,7 @@ function gota(ctx, t, d) {
   ctx.lineTo(cx + r, bot); ctx.fill();
   for (let i = 0; i < 7; i++) {
     const by = bot - ((t * 150 + i * 131) % Math.max(1, bh * level));
-    ctx.fillStyle = 'rgba(201,182,255,.5)'; ctx.beginPath(); ctx.arc(cx - 150 + i * 46, by, 6 + (i % 3) * 4, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(188,217,193,.5)'; ctx.beginPath(); ctx.arc(cx - 150 + i * 46, by, 6 + (i % 3) * 4, 0, 7); ctx.fill();
   }
   // shine
   ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 22; ctx.lineCap = 'round';
@@ -564,7 +564,7 @@ export function drawCtaPage(ctx, t, d, w = W, h = H) {
     ctx.save(); ctx.beginPath(); ctx.rect(bx - 20, by - 20, (bw + 40) * rv, bh + 40); ctx.clip();
     ctx.fillStyle = 'rgba(255,255,255,.55)'; rr(ctx, bx, by, bw, bh, 40); ctx.fill();
     ctx.setLineDash([22, 16]); ctx.lineDashOffset = -t * 18;
-    ctx.strokeStyle = 'rgba(43,29,58,.55)'; ctx.lineWidth = 5; rr(ctx, bx, by, bw, bh, 40); ctx.stroke();
+    ctx.strokeStyle = 'rgba(35,32,28,.55)'; ctx.lineWidth = 5; rr(ctx, bx, by, bw, bh, 40); ctx.stroke();
     ctx.restore();
   }
   ctx.globalAlpha = seg(t, 2.8, 3.0) * .75;

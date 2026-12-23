@@ -1,15 +1,15 @@
-import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=20';
-import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE } from './cards.js?v=20';
-import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=20';
-import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=20';
-import { musicTrack, renderMusic } from './music.js?v=20';
-import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=20';
-import { zipStore } from './zip.js?v=20';
-import { PURCHASE, selling } from './config.js?v=20';
-import { load, save, drop as forget, draftKey, loadDrafts, newPass, passValid, daysLeft, draftExpired } from './store.js?v=20';
-import { SITE } from './caderneta.js?v=20';
-import { track, flagOn, CAPA, MARK } from './track.js?v=20';
-import { startBackground } from './capa.js?v=20';
+import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=21';
+import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE } from './cards.js?v=21';
+import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=21';
+import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=21';
+import { musicTrack, renderMusic } from './music.js?v=21';
+import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=21';
+import { zipStore } from './zip.js?v=21';
+import { PURCHASE, selling } from './config.js?v=21';
+import { load, save, drop as forget, draftKey, loadDrafts, newPass, passValid, daysLeft, draftExpired } from './store.js?v=21';
+import { SITE } from './caderneta.js?v=21';
+import { track, flagOn, CAPA, MARK } from './track.js?v=21';
+import { startBackground } from './capa.js?v=21';
 
 {
 const $ = (id) => document.getElementById(id);
@@ -511,7 +511,7 @@ function loaderLines(inp, m) {
 }
 function loader(inp, m, line = '') {
   const lines = line ? [['heart', line]] : loaderLines(inp, m).sort(() => Math.random() - .5);
-  const colors = [PALETTE.butter, PALETTE.sky, PALETTE.lilac, PALETTE.coral, PALETTE.cream];
+  const colors = [PALETTE.butter, PALETTE.sky, PALETTE.sage, PALETTE.coral, PALETTE.cream];
   const cv = $('genIcon'), ctx = cv.getContext('2d');
   const dpr = Math.min(2, devicePixelRatio || 1);
   cv.width = cv.height = Math.round(180 * dpr);
@@ -1021,7 +1021,7 @@ function drawPreview(x, t, picks) {
   drawFrame(x, built.cards[i], Math.min(stillOf(i), lt * stillOf(i) / (SEG - .8)), built.title, frameOpts(i));
   x.restore();
   x.save(); x.translate(270, 480); x.rotate(-.42); x.textAlign = 'center'; x.font = '800 58px Archivo, sans-serif';
-  x.lineWidth = 5; x.strokeStyle = 'rgba(20,16,50,.35)'; x.fillStyle = 'rgba(255,255,255,.62)';
+  x.lineWidth = 5; x.strokeStyle = 'rgba(13,33,52,.35)'; x.fillStyle = 'rgba(255,255,255,.62)';
   for (const y of [-270, 0, 270]) { x.strokeText('PRÉVIA', 0, y); x.fillText('PRÉVIA', 0, y); }
   x.restore();
 }

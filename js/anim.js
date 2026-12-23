@@ -1,8 +1,8 @@
 // Animated card renderer: drawFrame(ctx, spec, t, title, opts) for t in seconds.
 // The same frame feeds the screen and, later, video export.
-import { lum, rr, drawIcon } from './render.js?v=20';
-import { TYPE, NUM, SANS, PAL, isDark, penFor, gridFor, paper, hand, handHeight, cadHeader, cadFooter, wordmark, tape, wrapText, countUp } from './caderneta.js?v=20';
-import { drawObjectCard, objDuration, OBJ_HITS } from './objects.js?v=20';
+import { lum, rr, drawIcon } from './render.js?v=21';
+import { TYPE, NUM, SANS, PAL, isDark, penFor, gridFor, paper, hand, handHeight, cadHeader, cadFooter, wordmark, tape, wrapText, countUp, fitFont } from './caderneta.js?v=21';
+import { drawObjectCard, objDuration, OBJ_HITS } from './objects.js?v=21';
 
 export const W = 1080, H = 1920;
 const HERO_TOP = 190, HERO_H = 900;
@@ -165,7 +165,7 @@ function hero(ctx, spec, t, th, photo, layout, bpm) {
     const bh = HERO_TOP + HERO_H + 40;
     photoKB(ctx, photo, 0, 0, W, bh, t);
     ctx.save();
-    if (id === 'night') { ctx.fillStyle = 'rgba(21,18,58,.6)'; ctx.fillRect(0, 0, W, bh); }
+    if (id === 'night') { ctx.fillStyle = 'rgba(13,33,52,.6)'; ctx.fillRect(0, 0, W, bh); }
     else { ctx.globalCompositeOperation = 'color'; ctx.globalAlpha = .35; ctx.fillStyle = th.bg; ctx.fillRect(0, 0, W, bh); }
     ctx.restore();
     const g = ctx.createLinearGradient(0, bh * .6, 0, bh);
@@ -257,7 +257,7 @@ export function drawFrame(ctx, spec, t, title, { photo = null, layout = 'polaroi
     y = hand(ctx, spec.shock, x, y + 90 * hs / 96, hs, pen, seg(tt, .8, 2.6), maxW) + 40;
     if (sign) {
       ctx.globalAlpha = seg(tt, 2.6, 3.0);
-      ctx.font = `600 40px ${SANS}`; ctx.fillStyle = th.ink;
+      fitFont(ctx, sign, maxW, 40, z => `600 ${z}px ${SANS}`); ctx.fillStyle = th.ink;
       ctx.fillText(sign, x, y + 50);
     }
     ctx.globalAlpha = 1;

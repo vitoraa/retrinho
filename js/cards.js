@@ -1,27 +1,27 @@
-import { SITE } from './caderneta.js?v=20';
-import { pickComparison, MILESTONES, milestoneMonth, DIAPER_PRICE } from './metrics.js?v=20';
+import { SITE } from './caderneta.js?v=21';
+import { pickComparison, MILESTONES, milestoneMonth, DIAPER_PRICE } from './metrics.js?v=21';
 
 // Palette: 6 warm "nursery pop" colors (creme, manteiga, céu, lilás, coral, noite), each reused across cards.
-const C = { cream: '#FFF4E4', butter: '#FFD86B', sky: '#9FD8F5', lilac: '#C9B6FF', coral: '#F07A5A', night: '#1E1A4D' };
+const C = { cream: '#FFF4E4', butter: '#FFD86B', sky: '#9FD8F5', sage: '#BCD9C1', coral: '#F07A5A', night: '#14304A' };
 const CORAL_DEEP = '#D9503A';           // coral for stickers on light cards (white text 4:1)
-const INK = { cream: '#2B1D3A', butter: '#2B1D3A', sky: '#12304A', lilac: '#22133F', coral: '#2A0F08', night: '#FFF4E4' };
+const INK = { cream: '#23201C', butter: '#23201C', sky: '#12304A', sage: '#16332A', coral: '#2A0F08', night: '#FFF4E4' };
 const t = (bg, accent) => ({ bg: C[bg], ink: INK[bg], accent });
 export const PALETTE = { ...C, coralDeep: CORAL_DEEP };
 export const THEMES = {
   age:    t('butter', CORAL_DEEP),
-  walk:   t('lilac',  CORAL_DEEP),
-  bed:    t('lilac',  CORAL_DEEP),
+  walk:   t('sage',   CORAL_DEEP),
+  bed:    t('sage',   CORAL_DEEP),
   milk:   t('sky',    C.cream),
   night:  t('night',  C.butter),
   heart:  t('cream',  CORAL_DEEP),
   diaper: t('coral',  C.cream),
   kcal:   t('butter', CORAL_DEEP),
-  sleep:  t('lilac',  C.cream),
+  sleep:  t('sage',   C.cream),
   growth: t('sky',    C.butter),
   born:   t('coral',  C.butter),
   firsts: t('coral',  C.cream),
   evo:    t('night',  C.butter),
-  toddle: t('lilac',  CORAL_DEEP),
+  toddle: t('sage',   CORAL_DEEP),
   music:  t('coral',  C.cream),
   vocab:  t('sky',    CORAL_DEEP),
   quote:  t('cream',  CORAL_DEEP),
