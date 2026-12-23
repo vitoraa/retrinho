@@ -1,5 +1,5 @@
-import { SITE } from './caderneta.js?v=27';
-import { pickComparison, MILESTONES, milestoneMonth, DIAPER_PRICE, PIZZA_PRICE } from './metrics.js?v=27';
+import { SITE } from './caderneta.js?v=28';
+import { pickComparison, MILESTONES, milestoneMonth, DIAPER_PRICE, PIZZA_PRICE } from './metrics.js?v=28';
 
 // Palette: 6 warm "nursery pop" colors (creme, manteiga, céu, lilás, coral, noite), each reused across cards.
 const C = { cream: '#FFF4E4', butter: '#FFD86B', sky: '#9FD8F5', sage: '#BCD9C1', coral: '#F07A5A', night: '#14304A' };
@@ -20,6 +20,7 @@ export const THEMES = {
   growth: t('sky',    C.butter),
   born:   t('coral',  C.butter),
   firsts: t('coral',  C.cream),
+  trick:  t('sky',    CORAL_DEEP),
   evo:    t('night',  C.butter),
   toddle: t('sage',   CORAL_DEEP),
   music:  t('coral',  C.cream),
@@ -168,7 +169,7 @@ export function buildCards(m, input) {
       kicker: turned ? `Em ${turned}, ${name} fez` : `${name} fez`, big: `${y} ${y === 1 ? 'ano' : 'anos'}`, unit: / e /.test(now) ? `hoje, ${now}` : y === 1 ? 'recém-completado' : 'recém-completados',
       shock: y === 1 ? 'A primeira vela no bolo. Um adulto soprou.'
         : `${y} velas no bolo. ${nf(m.days)} dias de “de novo!”.`,
-      conn: 'Ainda peço colo na escada.', voice: 'bebe', icon: 'star'
+      conn: 'Ainda peço colo na escada.', voice: 'bebe', icon: 'star', hero: { kind: 'cake', years: y, fallback: true }
     });
   }
 
@@ -229,7 +230,7 @@ export function buildCards(m, input) {
     add('vocab', {
       kicker: `${name} já fala`, big: input.words === 1 ? '1' : `~${nf(input.words)}`, unit: input.words === 1 ? 'palavra' : 'palavras',
       shock: `Fora as que só ${V('vocês entendem', 'você entende', 'a família entende')}.`,
-      conn: 'A minha favorita? “Não”.', voice: 'bebe', icon: 'chat'
+      conn: 'A minha favorita? “Não”.', voice: 'bebe', icon: 'chat', hero: { kind: 'wordList', first: (input.firstWord || '').trim(), count: Math.min(6, input.words) }
     });
   }
 
@@ -267,7 +268,16 @@ export function buildCards(m, input) {
       conn: /^(papai|papa|pai)$/.test(lw) ? 'Ponto pro papai. Cabe recurso.'
         : /^(mamãe|mamae|mama|mamã|mãe|mae)$/.test(lw) ? 'Ponto pra mamãe. Cabe recurso.'
         : 'E treinaram outra por meses.',
-      icon: 'chat'
+      icon: 'chat', hero: { kind: 'bubble', text: word, fallback: true }
+    });
+  }
+
+  // ---- The most ridiculous thing they did to stop the crying: only this family has the answer
+  const trick = (input.trick || '').trim();
+  if (trick) {
+    add('trick', {
+      kicker: `Pra ${name} parar de chorar, já tentaram`, big: 'Funcionou', unit: 'uma vez.', shock: '',
+      conn: V('Agora tentem outra.', 'Agora tenta outra.', 'Agora tentem outra.'), voice: 'bebe', icon: 'chat', hero: { kind: 'note', text: trick }
     });
   }
 
@@ -304,7 +314,7 @@ export function buildCards(m, input) {
     add('hit', {
       kicker: `O que ${name} mais ouviu`, big: '“Shhhh”', unit: 'no repeat, no colo',
       shock: `Umas ${compact(m.shhs)} ${of(m.shhs, 'vezes')}. Uma a cada 2 segundos de colo.`,
-      conn: 'Não resolveu.', voice: 'bebe', icon: 'headphones'
+      conn: 'Não resolveu.', voice: 'bebe', icon: 'headphones', hero: { kind: 'shhh' }
     });
   }
 
@@ -326,7 +336,8 @@ export function buildCards(m, input) {
       const e = EVO[best.k];
       add('evo', {
         kicker: e.kicker, big: `${nf(best.a)} → ${nf(best.b)}`, unit: e.unit,
-        shock: e.shock, conn: V('Vocês sobreviveram à pior parte.', 'Você sobreviveu à pior parte.', 'A família toda sobreviveu à pior parte.'), icon: e.icon
+        shock: e.shock, conn: V('Vocês sobreviveram à pior parte.', 'Você sobreviveu à pior parte.', 'A família toda sobreviveu à pior parte.'), icon: e.icon,
+        hero: best.k === 'rockMinPerNight' ? undefined : { kind: 'tally', before: best.a, after: best.b }
       });
     }
   }
@@ -361,7 +372,7 @@ export function buildCards(m, input) {
     add('kcal', {
       kicker: baby ? 'Amamentar gastou' : `${InYear}, amamentar gastou`, big: compact(m.kcal), unit: 'calorias',
       shock: `${nf(k.n, k.n < 10 ? 1 : 0)} ${k.n >= .95 && k.n < 1.05 ? 'maratona' : 'maratonas'}. Ou ${nf(k.brigadeiros)} brigadeiros.`,
-      conn: 'Os brigadeiros foram merecidos.', icon: 'drop'
+      conn: 'Os brigadeiros foram merecidos.', icon: 'drop', hero: { kind: 'brigadeiros' }
     });
   }
 
@@ -381,7 +392,8 @@ export function buildCards(m, input) {
       kicker: baby ? 'Fraldas trocadas' : `Fraldas trocadas ${inYear}`, big: compact(m.diapers), unit: 'fraldas',
       shock: `Empilhadas: ${nf(d.meters, 1)} m, ${d.label}.`,
       conn: baby ? 'Metade delas logo depois de trocar a anterior.'
-        : m.pottyTrained ? 'Adeus, fraldas! Missão cumprida.' : 'A contagem regressiva pro desfralde já começou.', icon: 'diaper'
+        : m.pottyTrained ? 'Adeus, fraldas! Missão cumprida.' : 'A contagem regressiva pro desfralde já começou.', icon: 'diaper',
+      hero: { kind: 'diapers', label: `${nf(d.meters, d.meters < 10 ? 1 : 0)} m` }
     });
   }
 
@@ -391,7 +403,7 @@ export function buildCards(m, input) {
     conn: sleepsWell ? 'E hoje emenda a noite toda. Que sorte.'
       : `Dormi, sim. ${V('Vocês é que não viram.', 'Você é que não viu.', 'A família é que não viu.')}`,
     voice: sleepsWell ? 'marca' : 'bebe',
-    icon: 'zz'
+    icon: 'zz', hero: { kind: 'sleepChart', baby }
   });
 
   // Diaper money: only while there were diapers in the period. The price is an estimate and says so.
@@ -402,7 +414,8 @@ export function buildCards(m, input) {
       kicker: baby ? 'Em fraldas, foram uns' : `${InYear}, as fraldas custaram uns`, big: `R$ ${nf(cost)}`, unit: `a R$ ${DIAPER_PRICE.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} cada, em média`,
       shock: `Dava ${nf(pz)} ${pz === 1 ? 'pizza' : 'pizzas'} de sábado, a R$ ${PIZZA_PRICE} cada.`,
       conn: 'Sem contar os lencinhos.',
-      voice: 'bebe', icon: 'coin'
+      voice: 'bebe', icon: 'coin',
+      hero: { kind: 'receipt', qty: nf(m.diapers), price: DIAPER_PRICE.toLocaleString('pt-BR', { minimumFractionDigits: 2 }), total: `R$ ${nf(cost)}` }
     });
   }
 
@@ -419,20 +432,21 @@ export function buildCards(m, input) {
   // Only from measurements the family gave: an average is not this child's growth.
   if (baby && input.birthKg && input.nowKg) {
     const ratio = m.nowKg / m.birthKg, g = Math.max(0, m.gainGPerDay);
-    const conn = 'Quem sente é a lombar.';
+    const conn = 'Quem sente é a lombar.', hero = { kind: 'weightChart', from: kg(m.birthKg), to: kg(m.nowKg) };
     add('growth', ratio >= 1.5 ? {
       kicker: `${name} já tem`, big: `${nf(ratio, 1)}x`, unit: 'o peso ao nascer',
-      shock: `De ${kg(m.birthKg)} para ${kg(m.nowKg)}.`, conn, icon: 'ruler'
+      shock: `De ${kg(m.birthKg)} para ${kg(m.nowKg)}.`, conn, icon: 'ruler', hero
     } : {
       kicker: `${name} engorda`, big: `+${nf(g)} g`, unit: 'por dia, em média',
-      shock: `Já são ${nf(Math.max(0, (m.nowKg - m.birthKg) * 1000))} g a mais.`, conn, icon: 'ruler'
+      shock: `Já são ${nf(Math.max(0, (m.nowKg - m.birthKg) * 1000))} g a mais.`, conn, icon: 'ruler', hero
     });
   } else if (!baby && input.nowCm) {
     const tall = m.proj18HeightM;
     add('growth', {
       kicker: `${InYear}, ${name} cresceu`, big: `+${nf(Math.max(0, m.cmThisYear))} cm`, unit: 'em um ano (estimativa)',
       shock: 'A calça comprida virou bermuda.',
-      conn: `Aos 18, nesse ritmo: ${nf(tall, 1)} m. ${tallCmp(tall)}.`, icon: 'ruler'
+      conn: `Aos 18, nesse ritmo: ${nf(tall, 1)} m. ${tallCmp(tall)}.`, icon: 'ruler',
+      hero: { kind: 'doorMarks', from: `${nf(m.nowCm - Math.max(0, m.cmThisYear))} cm`, to: `${nf(m.nowCm)} cm` }
     });
   }
 
@@ -440,7 +454,7 @@ export function buildCards(m, input) {
     add('born', {
       kicker: `No dia em que ${name} nasceu`, big: `~${nf(m.bornSameDayBR)}`, unit: 'bebês nasceram no Brasil',
       shock: `E cerca de ${nf(m.bornSameDayWorld)} no mundo todo.`,
-      conn: 'Mas só um deles sou eu.', voice: 'bebe', icon: 'star'
+      conn: 'Mas só um deles sou eu.', voice: 'bebe', icon: 'star', hero: { kind: 'crowd' }
     });
   }
 
@@ -450,7 +464,7 @@ export function buildCards(m, input) {
   });
 
   for (const c of cards) {
-    c.cad = { headerText: `Caderneta ${w.of}`, sign: (input.name || '').length > 24 ? input.name.split(' ')[0] : input.name || '' };
+    c.cad = { headerText: `Caderneta ${w.of}`, caption: input.name ? `${input.name.length > 24 ? input.name.split(' ')[0] : input.name}, ${ageText(m.days, input.birth)}` : '', sign: (input.name || '').length > 24 ? input.name.split(' ')[0] : input.name || '' };
     const said = c.conn;   // before the signature: object cards sign on their own
     // The child's handwritten line is signed, so it's clear who is talking. Object cards draw their own.
     if (c.voice === 'bebe' && c.conn && input.name && !c.obj && !c.quote) c.conn = `${c.conn} — ${input.name}`;

@@ -1,16 +1,16 @@
-import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=27';
-import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE, retroYear, yearTitle, monthsOld } from './cards.js?v=27';
-import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=27';
-import { drawFrame, drawOpening, cardDuration, cardStill, cardHits } from './anim.js?v=27';
-import { timeline, indexAt, cardTime, FADE, MORPH, MIN_CARDS, maxCards } from './film.js?v=27';
-import { musicTrack, renderMusic } from './music.js?v=27';
-import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=27';
-import { zipStore } from './zip.js?v=27';
-import { PURCHASE, selling } from './config.js?v=27';
-import { load, save, drop as forget, draftKey, loadDrafts, newPass, passValid, daysLeft, draftExpired, DRAFT_DAYS } from './store.js?v=27';
-import { SITE } from './caderneta.js?v=27';
-import { track, flagOn, CAPA, MARK } from './track.js?v=27';
-import { startBackground } from './capa.js?v=27';
+import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=28';
+import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE, retroYear, yearTitle, monthsOld } from './cards.js?v=28';
+import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=28';
+import { drawFrame, drawOpening, cardDuration, cardStill, cardHits } from './anim.js?v=28';
+import { timeline, indexAt, cardTime, FADE, MORPH, MIN_CARDS, maxCards } from './film.js?v=28';
+import { musicTrack, renderMusic } from './music.js?v=28';
+import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=28';
+import { zipStore } from './zip.js?v=28';
+import { PURCHASE, selling } from './config.js?v=28';
+import { load, save, drop as forget, draftKey, loadDrafts, newPass, passValid, daysLeft, draftExpired, DRAFT_DAYS } from './store.js?v=28';
+import { SITE } from './caderneta.js?v=28';
+import { track, flagOn, CAPA, MARK } from './track.js?v=28';
+import { startBackground } from './capa.js?v=28';
 
 {
 const $ = (id) => document.getElementById(id);
@@ -53,7 +53,7 @@ const defaultsAll = (d) => ({ milkCups: 2, ...defaultsFor(d) });
 const freshChild = () => ({
   name: '', birth: '', sex: '', showFullDate: false, birthKg: null, birthCm: null, nowKg: null, nowCm: null, gestWeeks: null,
   feeding: '', stillBreastfeeds: false, breastfedMonths: null, milestones: {}, phases: {},
-  song: '', songPlaysPerDay: 5, words: null, firstWord: '', quote: '', birthTime: '', wakeTime: '03:00', ...defaultsAll(0)
+  song: '', songPlaysPerDay: 5, words: null, firstWord: '', quote: '', trick: '', birthTime: '', wakeTime: '03:00', ...defaultsAll(0)
 });
 let state = {
   screen: 's-cover',
@@ -94,8 +94,8 @@ function flow() {
 function drawSteps(id) {
   const el = $(id).querySelector('.steps'); if (!el) return;
   const f = flow(), at = f.indexOf(id) + 1;
-  el.innerHTML = f.map((_, j) => `<i${j < at ? ' class="on"' : ''}></i>`).join('');
-  el.setAttribute('aria-label', `Passo ${at} de ${f.length}`);
+  el.textContent = `pág. ${at} de ${f.length}`;
+  el.setAttribute('aria-label', `Página ${at} de ${f.length}`);
 }
 
 // ---------- Page background: outlines of real scenes, flowing phase to phase ----------
@@ -261,13 +261,14 @@ function syncCare() {
   const c = ['solo', 'casal', 'familia'].includes(state.input.caregiver) ? state.input.caregiver : 'casal';
   $('care-' + c).checked = true;
   $('routineTitle').textContent = c === 'solo' ? 'A sua rotina' : 'A rotina de vocês';
+  $('trickQ').textContent = `O que ${c === 'solo' ? 'você já fez' : 'vocês já fizeram'} de mais ridículo pra parar um choro? (opcional)`;
 }
 ['care-solo', 'care-casal', 'care-familia'].forEach(id => $(id).addEventListener('change', () => {
   state.input.caregiver = $(id).value; syncCare(); snap();
 }));
 function drawSliders() {
   syncCare();
-  $('wakeTime').value = state.input.wakeTime || '03:00';
+  $('wakeTime').value = state.input.wakeTime || '03:00'; $('trick').value = state.input.trick || '';
   SLIDERS = SLIDERS_BY_BAND[bandNow()].map(k => S[k]);
   $('sliders').innerHTML = SLIDERS.map(s => `
     <div class="sl"><div class="h"><label for="r-${s.k}">${s.label}</label><output id="o-${s.k}"></output></div>
@@ -392,12 +393,13 @@ function drawFirsts() {
     return `
     <div class="ms"><label class="msl"><input type="checkbox" id="c-${x.id}" ${v != null ? 'checked' : ''}><span>${label}</span></label>
     <input type="text" class="mo" id="m-${x.id}" inputmode="decimal" maxlength="4" placeholder="${unit}" aria-label="${label}: ${q}" value="${String(shown).replace('.', ',')}" ${dunno ? 'disabled' : ''}>
-    <label class="nl" style="flex-basis:100%;padding-left:34px"><input type="checkbox" id="x-${x.id}" ${dunno ? 'checked' : ''}>não lembro quando</label></div>`;
+    <label class="nl"><input type="checkbox" id="x-${x.id}" ${dunno ? 'checked' : ''}>não lembro</label></div>`;
   }).join('');
   const showWord = ageMonths() >= 9;
   $('firstWordBox').hidden = !showWord;
   $('firstWord').value = state.input.firstWord || '';
 }
+$('trick').addEventListener('input', () => { state.input.trick = $('trick').value.trim().slice(0, 60); snap(); });
 $('firstWord').addEventListener('input', () => { state.input.firstWord = $('firstWord').value.trim().slice(0, 30); snap(); });
 $('firsts').addEventListener('input', (e) => {
   const id = e.target.id.slice(2);
@@ -444,9 +446,22 @@ drop.addEventListener('drop', (e) => { e.preventDefault(); addFiles(e.dataTransf
 // ---------- Build ----------
 const toBlob = (c) => new Promise(r => c.toBlob(r, 'image/jpeg', .92));
 const usable = () => photos.filter(p => p.img.complete && p.img.naturalWidth).map(p => p.img);
-const photoFor = (i) => { const imgs = usable(); return imgs.length ? imgs[i % imgs.length] : null; };
+// Which card shows which photo. With one or two photos, only four cards show them: the same picture on
+// every page is what makes the retro look machine-made. The other cards draw their own object.
+const PHOTO_FIRST = ['night', 'firsts', 'quote', 'heart', 'toddle', 'firstword', 'walk', 'music', 'bed', 'breastfeed', 'preemie'];
+const showsPhoto = (c) => c.id !== 'cta' && (c.obj ? ['pulseira', 'baba'].includes(c.obj.kind) : !c.hero || c.hero.fallback);
+function photoFor(i) {
+  const imgs = usable(), n = imgs.length; if (!n) return null;
+  if (built.photoPlan?.n !== n) {
+    const rank = (c, j) => j === 0 ? -1 : (PHOTO_FIRST.indexOf(c.id) + 99) % 99;
+    const best = built.cards.map((c, j) => ({ c, j })).filter(x => showsPhoto(x.c)).sort((a, b) => rank(a.c, a.j) - rank(b.c, b.j)).slice(0, n <= 2 ? 4 : n * 2);
+    built.photoPlan = { n, at: Object.fromEntries(best.map(x => x.j).sort((a, b) => a - b).map((j, k) => [j, k % n])) };
+  }
+  const k = built.photoPlan.at[i];
+  return k == null ? null : imgs[k];
+}
 // First card opens on the full-screen photo; the others keep it in a polaroid.
-const layoutFor = (i) => i === 0 && usable().length && !built.cards[0].obj ? 'abertura' : 'polaroid';
+const layoutFor = (i) => i === 0 && photoFor(0) && !built.cards[0].obj ? 'abertura' : 'polaroid';
 const bpmNow = () => built.metrics.days < 30 ? 140 : built.metrics.days < 365 ? 125 : 110;
 const frameOpts = (i) => ({ photo: photoFor(i), layout: layoutFor(i), bpm: bpmNow(), page: i + 1 });
 const durOf = (i) => cardDuration(built.cards[i], layoutFor(i));
@@ -755,7 +770,7 @@ $('confirmYes').onclick = () => {
   drawThumbs();
   if (built) for (const f of ['story', 'feed']) (built.urls[f] || []).forEach(URL.revokeObjectURL);
   built = null; format = 'story'; fmtButton();
-  ['song', 'words', 'quote', 'firstWord'].forEach(id => { $(id).value = ''; });
+  ['song', 'words', 'quote', 'firstWord', 'trick'].forEach(id => { $(id).value = ''; });
   $('moreBox').open = false;
   ['birth', 'sexSeg', 'feedSeg', ...MEASURES.map(x => x[0])].forEach(clearErr);
   syncBabyForm(); show('s-baby', { focus: false }); snap();
@@ -770,10 +785,10 @@ const b64url = {
 };
 function phoneLink() {
   const { name, birth, birthTime, sex, showFullDate, caregiver, feeding, stillBreastfeeds, birthKg, birthCm, nowKg, nowCm, gestWeeks, breastfedMonths,
-    milestones, phases, song, songPlaysPerDay, words, firstWord, quote, wakeTime } = state.input;
+    milestones, phases, song, songPlaysPerDay, words, firstWord, quote, trick, wakeTime } = state.input;
   const habits = Object.fromEntries(DEFAULT_KEYS.map(k => [k, state.input[k]]));
   const data = { name, birth, birthTime, sex, showFullDate, caregiver, feeding, stillBreastfeeds, birthKg, birthCm, nowKg, nowCm, gestWeeks, breastfedMonths,
-    milestones, phases, song, songPlaysPerDay, words, firstWord, quote, wakeTime, ...habits };
+    milestones, phases, song, songPlaysPerDay, words, firstWord, quote, trick, wakeTime, ...habits };
   return `${viaURL('phone')}#r=${b64url.enc(JSON.stringify(data))}`;
 }
 // Only known keys, of the expected type and a sane size. Anything else is dropped.
@@ -784,7 +799,7 @@ function sanitizeInput(o) {
   const num = (k, lo, hi, nullable = true) => { const v = o[k]; if (v === null && nullable) out[k] = null; else if (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi) out[k] = v; };
   const pick = (k, list) => { if (list.includes(o[k])) out[k] = o[k]; };
   str('name', 40); str('birth', 10, /^\d{4}-\d{2}-\d{2}$/); str('birthTime', 5, /^\d{2}:\d{2}$/); str('wakeTime', 5, /^\d{2}:\d{2}$/);
-  str('song', 40); str('quote', 90); str('firstWord', 30);
+  str('song', 40); str('quote', 90); str('firstWord', 30); str('trick', 60);
   pick('sex', ['m', 'f', 'n']); pick('caregiver', ['solo', 'casal', 'familia']); pick('feeding', ['', 'peito', 'misto', 'formula', 'naosei']);
   if (typeof o.stillBreastfeeds === 'boolean') out.stillBreastfeeds = o.stillBreastfeeds;
   if (typeof o.showFullDate === 'boolean') out.showFullDate = o.showFullDate;
@@ -901,7 +916,7 @@ async function recordCard(i, onProgress) {
   });
 }
 // ---------- One video with the best cards ----------
-const PERSONAL = ['quote', 'firstword', 'hit', 'music', 'preemie', 'breastfeed', 'firsts', 'toddle', 'vocab'];
+const PERSONAL = ['trick', 'quote', 'firstword', 'hit', 'music', 'preemie', 'breastfeed', 'firsts', 'toddle', 'vocab'];
 const FILLER = ['diaper', 'diapercost', 'heart', 'growth', 'sleep', 'kcal', 'born', 'evo', 'age'];
 // Our selection, in the order of the booklet; the parent can change it before the video is made (pickSheet).
 function suggested() {
@@ -919,7 +934,7 @@ function suggested() {
 const inviteAt = () => PAY ? -1 : built.cards.findIndex(c => c.id === 'cta');   // someone who pays gets the child until the end, not our invite
 // What plays and when. Cards here always use the plain layout: the film has its own opening.
 function filmPlan(cards = built.chosen || suggested()) {
-  const inv = inviteAt(), photo = photoFor(cards[0]);
+  const inv = inviteAt(), photo = photoFor(cards[0]) || usable()[0] || null;
   return { picks: inv > 0 ? [...cards, inv] : cards, photo, tl: timeline(cards.length, { opening: !!photo, invite: inv > 0 }) };
 }
 const secsOf = (n) => Math.round(timeline(n, { opening: usable().length > 0, invite: inviteAt() > 0 }).total);
@@ -1499,7 +1514,7 @@ $('go').onclick = () => { syncBabyForm(); show('s-baby'); snap(); };
 for (const [a, b] of [['sideGo', 'go'], ['sideDemo', 'demo'], ['sideDemo2', 'demo2']]) $(a).onclick = () => $(b).click();
 $('demo').onclick = () => {
   state.input = { ...freshChild(), caregiver: 'casal', name: 'Theo', birth: daysAgo(33), sex: 'm', birthKg: 3.3, birthCm: 49.5, nowKg: 4.4, nowCm: null, gestWeeks: null,
-    feeding: 'peito', milestones: { sorriso: 1 }, phases: {}, birthTime: '03:47', wakeTime: '03:12', ...defaultsAll(33) };
+    feeding: 'peito', milestones: { sorriso: 1 }, phases: {}, birthTime: '03:47', wakeTime: '03:12', trick: 'Ligar o secador às 4h', ...defaultsAll(33) };
   state.touched = {};
   make({ keep: false });
 };
@@ -1508,7 +1523,7 @@ $('demo2').onclick = () => {
   state.input = { ...freshChild(), caregiver: 'casal', name: 'Bia', birth: daysAgo(d), sex: 'f', birthKg: 3.2, birthCm: 49, nowKg: 12.6, nowCm: 89, gestWeeks: 39,
     birthTime: '14:20', wakeTime: '02:40', feeding: 'peito', stillBreastfeeds: false, breastfedMonths: 14,
     milestones: { passos: 12, correr: 17, frase: 22 }, phases: {}, song: 'Ciranda Cirandinha', songPlaysPerDay: 6, words: 320, firstWord: 'auau',
-    quote: 'Mamãe, o sol foi dormir na casa dele?', ...defaultsAll(d) };
+    quote: 'Mamãe, o sol foi dormir na casa dele?', trick: 'Dar volta de carro de pijama', ...defaultsAll(d) };
   state.touched = {};
   make({ keep: false });
 };

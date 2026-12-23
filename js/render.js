@@ -1,8 +1,9 @@
 // Draws share-ready cards on canvas at final resolution.
 
 export const SIZES = { story: [1080, 1920], feed: [1080, 1350] };
-import { NUM, SANS, TYPE, CAD_FONTS, PAL, paper, gridFor, penFor, isDark, cadHeader, cadFooter, hand, handHeight, tape } from './caderneta.js?v=27';
-import { drawCtaPage } from './objects.js?v=27';
+import { NUM, SANS, TYPE, CAD_FONTS, PAL, paper, gridFor, penFor, isDark, cadHeader, cadFooter, hand, handHeight, tape } from './caderneta.js?v=28';
+import { drawCtaPage } from './objects.js?v=28';
+import { drawHero, heroOn } from './heroes.js?v=28';
 const DISPLAY = NUM;
 const BODY = SANS;
 const MARK = 'retrinho · faça a retro do seu filho';
@@ -189,7 +190,10 @@ export function renderCard(spec, photo, format, index, title) {
   const photoTop = story ? 190 : 170;
   const bleed = photo && index % 2 === 1;
 
-  if (photo && bleed) {
+  if (heroOn(spec, photo)) {
+    const s = photoH / 900 * (story ? 1 : 1.02);
+    ctx.save(); ctx.translate((W - 1080 * s) / 2, photoTop - 16); ctx.scale(s, s); drawHero(ctx, spec, 99); ctx.restore();
+  } else if (photo && bleed) {
     const bh = photoTop + photoH + 40;
     ctx.save();
     ctx.beginPath(); ctx.rect(0, 0, W, bh); ctx.clip();

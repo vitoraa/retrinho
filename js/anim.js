@@ -1,8 +1,9 @@
 // Animated card renderer: drawFrame(ctx, spec, t, title, opts) for t in seconds.
 // The same frame feeds the screen and, later, video export.
-import { lum, rr, drawIcon } from './render.js?v=27';
-import { TYPE, NUM, SANS, PAL, isDark, penFor, gridFor, paper, hand, handHeight, cadHeader, cadFooter, wordmark, tape, wrapText, countUp, fitFont } from './caderneta.js?v=27';
-import { drawObjectCard, objDuration, OBJ_HITS } from './objects.js?v=27';
+import { lum, rr, drawIcon } from './render.js?v=28';
+import { HAND, TYPE, NUM, SANS, PAL, isDark, penFor, gridFor, paper, hand, handHeight, cadHeader, cadFooter, wordmark, tape, wrapText, countUp, fitFont } from './caderneta.js?v=28';
+import { drawHero, heroOn } from './heroes.js?v=28';
+import { drawObjectCard, objDuration, OBJ_HITS } from './objects.js?v=28';
 
 export const W = 1080, H = 1920;
 const HERO_TOP = 190, HERO_H = 900;
@@ -128,8 +129,26 @@ function sigECG(ctx, t, x0, x1, yb, amp = 110) {
 }
 
 // ---------- Polaroid ----------
-const POL = { cx: W / 2, cy: HERO_TOP + 430, w: 620, h: 760, pad: 26, foot: 70, rot: -.035 };
-function polaroid(ctx, img, t, { drop = [0, .45], from = null, k = 1 } = {}) {
+const POL_BASE = { cx: W / 2, cy: HERO_TOP + 430, w: 640, h: 790, pad: 26, foot: 96, rot: -.035, hold: 'tape' };
+// Nobody tapes every photo at the same angle: each card has its own tilt and its own way of holding the photo.
+const POL_WAYS = [{}, { rot: .048, hold: 'clip', cx: W / 2 - 24 }, { rot: -.062, hold: 'corners', cx: W / 2 + 14 }, { rot: .022, hold: 'two', cx: W / 2 - 10 }];
+const POL_OF = { age: 0, firsts: 1, night: 2, toddle: 3, quote: 2, heart: 1, firstword: 3, walk: 2, music: 3, bed: 1, breastfeed: 2, preemie: 1 };
+const polFor = (id) => ({ ...POL_BASE, ...POL_WAYS[POL_OF[id] ?? 0] });
+function holdPhoto(ctx, POL) {
+  const { w, h, hold } = POL;
+  if (hold === 'clip') {
+    ctx.save(); ctx.translate(-w / 2 + 120, -h / 2 + 6); ctx.rotate(-.06);
+    ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 9; ctx.beginPath(); ctx.roundRect(-20, -46, 46, 134, 23); ctx.stroke();
+    ctx.strokeStyle = '#8C949B'; ctx.lineWidth = 8; ctx.beginPath(); ctx.roundRect(-24, -52, 46, 134, 23); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(-13, -26, 24, 88, 12); ctx.stroke(); ctx.restore();
+  } else if (hold === 'corners') {
+    ctx.fillStyle = PAL.ink; const s = 74;
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.beginPath(); ctx.moveTo(sx * (w / 2 + 7), sy * (h / 2 + 7)); ctx.lineTo(sx * (w / 2 + 7 - s), sy * (h / 2 + 7)); ctx.lineTo(sx * (w / 2 + 7), sy * (h / 2 + 7 - s)); ctx.closePath(); ctx.fill(); }
+  } else if (hold === 'two') { tape(ctx, -w / 2 + 30, -h / 2 + 24, 190, -.75); tape(ctx, w / 2 - 30, -h / 2 + 24, 190, .72); }
+  else tape(ctx, 0, -h / 2, 210, -.05);
+}
+function polaroid(ctx, img, t, { drop = [0, .45], from = null, k = 1, id = 'age', caption = '' } = {}) {
+  const POL = polFor(id);
   const d = outBack(seg(t, drop[0], drop[1]));
   let cx = POL.cx, cy = POL.cy - (1 - d) * 260, w = POL.w, h = POL.h, rot = POL.rot - (1 - d) * .25, pad = POL.pad, foot = POL.foot;
   if (from) { // morph from a full-bleed rect
@@ -142,7 +161,13 @@ function polaroid(ctx, img, t, { drop = [0, .45], from = null, k = 1 } = {}) {
   ctx.fillStyle = 'rgba(0,0,0,.25)'; rr(ctx, -w / 2 + 18, -h / 2 + 22, w, h, 10 * k); ctx.fill();
   ctx.fillStyle = '#FFFFFF'; rr(ctx, -w / 2, -h / 2, w, h, 10 * k); ctx.fill();
   photoKB(ctx, img, -w / 2 + pad, -h / 2 + pad, w - pad * 2, h - pad * 2 - foot, t);
-  if (k > .95) tape(ctx, 0, -h / 2, 210, -.05);
+  if (caption && k > .95) {
+    ctx.globalAlpha = from ? seg(k, .95, 1) : seg(t, .4, .7);
+    const z = fitFont(ctx, caption, w - pad * 2 - 40, 66, z => `700 ${z}px ${HAND}`, 30);
+    ctx.fillStyle = PAL.pen; ctx.fillText(caption, -w / 2 + pad + 14, h / 2 - foot / 2 - 12 + z * .3);
+    ctx.globalAlpha = 1;
+  }
+  if (k > .95) holdPhoto(ctx, POL);
   ctx.restore();
 }
 
@@ -150,6 +175,7 @@ function polaroid(ctx, img, t, { drop = [0, .45], from = null, k = 1 } = {}) {
 function hero(ctx, spec, t, th, photo, layout, bpm) {
   const id = spec.id;
   const full = { x: 0, y: HERO_TOP, w: W, h: HERO_H };
+  if (heroOn(spec, photo)) { ctx.save(); ctx.translate(0, HERO_TOP - 10); drawHero(ctx, spec, t); ctx.restore(); return; }
 
   if (!photo) {
     if (id === 'walk' || id === 'toddle') sigWalk(ctx, t, th, full);
@@ -191,10 +217,10 @@ function hero(ctx, spec, t, th, photo, layout, bpm) {
     else if (id === 'milk') sigMilk(ctx, t, th, { x: 760, y: HERO_TOP + 420, w: 300, h: 500 });
     else if (id === 'night') sigClock(ctx, t, th, W - 80, HERO_TOP + HERO_H - 20);
     else if (id === 'heart') { sigHeart(ctx, t, th, { x: 760, y: HERO_TOP - 10, w: 280, h: 280 }, bpm); sigECG(ctx, t, 60, W - 60, HERO_TOP + HERO_H - 30, 70); }
-    else drawIcon(ctx, spec.icon, W / 2 + POL.w / 2 - 40, HERO_TOP + 70, 170 * outBack(seg(t, .25, .6)), th.accent, th.ink);
+    else drawIcon(ctx, spec.icon, W / 2 + POL_BASE.w / 2 - 30, HERO_TOP + 70, 170 * outBack(seg(t, .25, .6)), th.accent, th.ink);
   };
   behind();
-  polaroid(ctx, photo, t);
+  polaroid(ctx, photo, t, { id, caption: id === 'walk' || id === 'toddle' ? '' : spec.cad?.caption });
   front();
 }
 
@@ -220,7 +246,7 @@ export function drawFrame(ctx, spec, t, title, { photo = null, layout = 'polaroi
   if (intro && t < intro + .6) {
     // Opening: full-screen photo, then it shrinks into the polaroid
     const k = inOut(seg(t, intro - .1, intro + .6));
-    polaroid(ctx, photo, t, { from: { x: 0, y: 0, w: W, h: H }, k });
+    polaroid(ctx, photo, t, { from: { x: 0, y: 0, w: W, h: H }, k, id: spec.id });
     ctx.globalAlpha = 1 - seg(t, intro - .4, intro);
     ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 20;
     wordmark(ctx, 72, 118, '#FFFFFF', PAL.coral, 40);
@@ -286,7 +312,7 @@ export function drawFrame(ctx, spec, t, title, { photo = null, layout = 'polaroi
     ctx.save(); ctx.translate(x - 4, y); ctx.scale(pop, pop);
     ctx.fillText(countUp(spec.big, outCubic(seg(tt, .4, 2.0))), 0, 0);
     ctx.restore();
-    y += size * .06;
+    y += size * (/[,gjpqyç]/.test(spec.big) ? .15 : .06);   // letters that go below the line need room
 
     ctx.font = `600 ${44 * k}px ${SANS}`;
     let dy = fade(1.8, 2.2);
@@ -308,7 +334,7 @@ export function drawFrame(ctx, spec, t, title, { photo = null, layout = 'polaroi
 // k 0..1 is the shrinking; tCard is the card's own time underneath, so the zoom matches when it lands.
 export function drawOpening(ctx, spec, photo, title, t, k, tCard) {
   const e = inOut(clamp(k));
-  const pul = spec.obj?.kind === 'pulseira', land = pul || !spec.obj;
+  const pul = spec.obj?.kind === 'pulseira', land = pul || (!spec.obj && !heroOn(spec, photo)), POL = polFor(spec.id);
   const to = pul ? { cx: 540, cy: 640, w: 600, h: 700, pad: 28, foot: 100, rot: .035, z: 1 } : { ...POL, z: 1.14 - .14 * outCubic(seg(tCard, 0, 6)) };
   ctx.save();
   ctx.globalAlpha = land ? 1 - seg(k, .85, 1) : 1 - e;   // cards with no polaroid: the photo fades into them

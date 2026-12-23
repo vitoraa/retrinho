@@ -251,6 +251,46 @@ body:has(#s-cover.on) #app{background:transparent}
 #s-cover button.ghost{background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
 #s-cover h1 em,.side h1 em{font-style:normal;color:var(--coral)}
 
+/* the form is a page of the caderneta: squared paper, typewriter labels, answers in blue pen on a dotted line */
+:root{--pen:#2D3E9B;--grid:#23201C0D}
+#s-baby,#s-routine,#s-firsts,#s-fav,#s-photos{background:linear-gradient(var(--grid) 1px,#0000 1px) 0 -1px/100% 24px local,linear-gradient(90deg,var(--grid) 1px,#0000 1px) -1px 0/24px 100% local,var(--bg)}
+.steps{font:700 24px/1 Caveat,cursive;color:var(--pen)}
+#app h2{font-size:34px}
+:is(#s-baby,#s-routine,#s-firsts,#s-fav) :is(label.f,.fields>div>p:first-child,.fields>p:first-child){font:700 14px/1.35 "Courier Prime","Courier New",monospace!important;letter-spacing:-.1px}
+:is(#s-baby,#s-routine,#s-firsts,#s-fav) :is(input[type=text],input[type=date],input[type=time],input[type=number],textarea){font:700 28px/1.2 Caveat,cursive;color:var(--pen);background:#0000;border:0;border-bottom:3px dotted var(--edge);border-radius:0;padding:0 4px;min-height:46px;-webkit-appearance:none;appearance:none}
+:is(#s-baby,#s-routine,#s-firsts,#s-fav) :is(input[type=text],input[type=date],input[type=time],input[type=number],textarea):focus{border-bottom:3px solid var(--pen)}
+:is(#s-baby,#s-routine,#s-firsts,#s-fav) input[aria-invalid=true]{border-bottom-color:var(--err)}
+:is(#s-baby,#s-routine,#s-firsts,#s-fav) ::placeholder{color:#7C776E;font-weight:400}
+:is(#s-baby,#s-routine,#s-firsts,#s-fav) ::-webkit-date-and-time-value{text-align:left}
+.hintf{font-family:Archivo,sans-serif}
+/* choices: little squares with a pen X */
+.seg{background:none;box-shadow:none;padding:0;gap:2px 18px;flex-wrap:wrap}
+.seg[aria-invalid=true]{box-shadow:none;border-left:3px solid var(--err);padding-left:10px}
+.seg label,#sexSeg label{flex:0 0 auto!important;display:flex;align-items:center;gap:9px;padding:0;color:var(--ink);font-weight:600;border-radius:4px}
+.seg label::before,.ms input[type=checkbox],.tog input{content:"";flex:none;width:24px;height:24px;border:2px solid var(--ink);border-radius:3px;background:#fff;box-sizing:border-box}
+.ms input[type=checkbox],.tog input{-webkit-appearance:none;appearance:none;margin:0;cursor:pointer}
+.seg label:has(input:checked){background:none}
+.seg label:has(input:checked)::before,.ms input[type=checkbox]:checked,.tog input:checked{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3.5 4.5C9 9 14 14.5 20.5 21M20 3C14.5 8.5 9 14.5 4 20.5' fill='none' stroke='%232D3E9B' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E") center/20px no-repeat}
+/* the age, stamped */
+.age{background:none;box-shadow:none;border-radius:0;padding:2px 4px}
+.age b{font:700 36px/1 Caveat,cursive;color:var(--pen)}
+/* tables instead of stacked boxes */
+.sl,.phases,.more{background:none;box-shadow:none;border-radius:0;padding:12px 0 6px;border-top:1.5px solid var(--ink)}
+.sl output,.mini output{font:700 28px/1 Caveat,cursive;color:var(--pen)}.mini output{font-size:22px}
+#sliders{gap:4px}
+#firsts{gap:0;border-top:1.5px solid var(--ink)}
+.ms{background:none;box-shadow:none;border-radius:0;padding:8px 0;border-bottom:1.5px solid var(--line);gap:2px 10px}
+.ms .nl{flex-basis:auto!important;padding-left:34px!important;min-height:36px}.ms .nl input{width:18px!important;height:18px!important;border-width:1.5px}
+.ms input.mo{flex:none;width:80px;text-align:center;padding:0}.ms input.mo::placeholder{font-size:22px}
+.ms .msl{flex:1 1 0;line-height:1.2}.ms .nl{flex:none;padding-left:0!important;gap:6px}
+@media(max-width:360px){.ms .nl{flex-basis:100%!important;padding-left:34px!important}}
+.thumbs div{border-radius:2px;border:6px solid #fff;border-bottom-width:18px;box-shadow:0 3px 10px #23201C33}
+.thumbs div:nth-child(odd){transform:rotate(-1.6deg)}.thumbs div:nth-child(3n+2){transform:rotate(1.8deg)}
+.drop{border-radius:6px;background:#FFFFFFB0}
+/* labels stuck on the page, not pills */
+button,.sidego button{border-radius:9px}
+.thumbs button{border-radius:50%}
+
 
 /* cover: a deck of example cards. The slot says where each card sits: 0 front, 1-2 right, 3-4 left (js/app.js turns it). */
 .deck{position:relative;height:100%;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -379,6 +419,7 @@ html.capa-cards #s-cover .grow{flex:0 0 12px;min-height:0!important}
   </div>
   <div class="fields" id="sliders"></div>
   <div class="fields" style="margin-top:14px" id="wakeBox"><label class="f">A que horas mais acorda de madrugada?<input id="wakeTime" type="time" value="03:00"></label></div>
+  <label class="f" id="trickBox" style="margin:4px 0 20px"><span id="trickQ">O que vocês já fizeram de mais ridículo pra parar um choro? (opcional)</span><input id="trick" type="text" autocomplete="off" maxlength="60" placeholder="Ligar o secador às 4h"></label>
   <div class="stick"><button id="next2">Continuar</button></div>
 </section>
 
@@ -408,7 +449,7 @@ html.capa-cards #s-cover .grow{flex:0 0 12px;min-height:0!important}
 <section id="s-photos">
   <div class="top"><button class="ghost small" data-back>Voltar</button><div class="steps" role="img"></div></div>
   <h2 tabindex="-1">Escolha até 6 fotos</h2>
-  <p class="sub">Elas viram o fundo das imagens.</p>
+  <p class="sub">Elas entram coladas nas páginas. Uma só já serve.</p>
   <p class="priv" style="margin-top:12px"><svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span><b>Suas respostas e fotos não são enviadas.</b> Ficam só neste aparelho. A gente só conta visitas, sem saber quem é. Pode testar: depois que a página abrir, ligue o modo avião. A retro sai do mesmo jeito.<br><a href="privacidade.html" target="_blank" rel="noopener">Como cuidamos da privacidade</a></span></p>
   <label class="drop" style="margin-top:16px">
     <input id="files" type="file" accept="image/*" multiple aria-describedby="dropT">
@@ -534,6 +575,6 @@ html.capa-cards #s-cover .grow{flex:0 0 12px;min-height:0!important}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script type="module" src="js/app.js?v=27"></script>
+<script type="module" src="js/app.js?v=28"></script>
 </body>
 </html>
