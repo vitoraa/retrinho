@@ -1,7 +1,7 @@
 // "Caderneta" cards: each card is a real object of the first year, drawn on squared paper,
 // with the baby narrating in pen. drawObjectCard(ctx, kind, t, data, photo) for t in seconds.
 import { placeCover, HAND, TYPE, NUM, SANS, PAL as C, clamp, seg, outCubic, outBack, countUp, wrapText as wrap,
-  paper as paperWH, hand, label, cadHeader, cadFooter, tape, wordmark, typed, SITE, fitFont } from './caderneta.js?v=32';
+  paper as paperWH, hand, label, cadHeader, cadFooter, tape, wordmark, typed, SITE, fitFont } from './caderneta.js?v=33';
 
 const rr = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
 export const W = 1080, H = 1920;
@@ -511,6 +511,8 @@ export function drawCtaPage(ctx, t, d, w = W, h = H) {
   ctx.translate((w - W * s) / 2, 0); ctx.scale(s, s);
   header(ctx, d, ink, t);
 
+  // without the sticker box (in a video) the invitation sits lower, in the middle of the page
+  ctx.save(); if (d.video) ctx.translate(0, 230);
   ctx.globalAlpha = .5 + .5 * seg(t, 0, .2);
   label(ctx, typed('CONVITE', seg(t, 0, .5)), 72, 240, ink, 1, 30);
   ctx.globalAlpha = 1;
@@ -577,10 +579,8 @@ export function drawCtaPage(ctx, t, d, w = W, h = H) {
   ctx.textAlign = 'left'; ctx.globalAlpha = 1;
   }
 
-  // thanks, then the wordmark closes the notebook
-  ctx.font = `700 64px ${HAND}`;
-  const thanks = 'Valeu por ler até aqui.';
-  hand(ctx, thanks, (W - ctx.measureText(thanks).width) / 2, d.video ? 1400 : 1650, 64, C.pen, d.video ? seg(t, 2.2, 3.2) : seg(t, 3.3, 4.3), W - 144);
+  // the wordmark closes the notebook
+  ctx.restore();
   ctx.globalAlpha = .6 + .4 * seg(t, 0, .3);
   ctx.font = `800 64px ${SANS}`;
   const ww = ctx.measureText('retrinh').width + 64 * .7;
