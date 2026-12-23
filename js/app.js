@@ -1,17 +1,17 @@
-import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=30';
-import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE, retroYear, yearTitle, monthsOld } from './cards.js?v=30';
-import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=30';
-import { drawFrame, drawOpening, cardDuration, cardStill, cardHits } from './anim.js?v=30';
-import { timeline, indexAt, cardTime, FADE, MORPH, MIN_CARDS, maxCards } from './film.js?v=30';
-import { musicTrack, renderMusic } from './music.js?v=30';
-import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=30';
-import { zipStore } from './zip.js?v=30';
-import { PURCHASE, selling } from './config.js?v=30';
-import { load, save, drop as forget, draftKey, loadDrafts, newPass, passValid, daysLeft, draftExpired, DRAFT_DAYS } from './store.js?v=30';
-import { SITE, placeCover } from './caderneta.js?v=30';
-import { findFace, warm } from './rosto.js?v=30';
-import { track, flagOn, CAPA, MARK } from './track.js?v=30';
-import { startBackground } from './capa.js?v=30';
+import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=31';
+import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE, retroYear, yearTitle, monthsOld } from './cards.js?v=31';
+import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=31';
+import { drawFrame, drawOpening, cardDuration, cardStill, cardHits } from './anim.js?v=31';
+import { timeline, indexAt, cardTime, FADE, MORPH, MIN_CARDS, maxCards } from './film.js?v=31';
+import { musicTrack, renderMusic } from './music.js?v=31';
+import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=31';
+import { zipStore } from './zip.js?v=31';
+import { PURCHASE, selling } from './config.js?v=31';
+import { load, save, drop as forget, draftKey, loadDrafts, newPass, passValid, daysLeft, draftExpired, DRAFT_DAYS } from './store.js?v=31';
+import { SITE, placeCover } from './caderneta.js?v=31';
+import { findFace, warm } from './rosto.js?v=31';
+import { track, flagOn, CAPA, MARK } from './track.js?v=31';
+import { startBackground } from './capa.js?v=31';
 
 {
 const $ = (id) => document.getElementById(id);
@@ -282,7 +282,7 @@ function drawSliders() {
     ? 'Responda como é hoje. As fases anteriores a gente estima pela média de cada idade, e você pode ajustar.'
     : bandNow() === 'bebe' ? 'Chute mesmo. Já deixamos a média da idade preenchida.' : 'Como é hoje em dia. Chute mesmo: já deixamos a média da idade preenchida.';
   if (past.length) {
-    $('sliders').insertAdjacentHTML('beforeend', `<details class="phases" id="phasesBox"><summary>Ajustar fases anteriores <span class="sub">(opcional)</span></summary>
+    $('sliders').insertAdjacentHTML('beforeend', `<details class="phases" id="phasesBox"><summary>Ajustar fases anteriores (opcional)</summary>
       ${past.map(p => `<div class="ph" id="ph-${p.id}"><div class="h"><b>${p.label}</b><span class="tag" id="t-${p.id}"></span></div>
         <p class="sub" id="sum-${p.id}"></p>
         ${SLIDERS_BY_BAND.bebe.map(k => S[k]).map(s => `<div class="mini"><label for="p-${p.id}--${s.k}">${s.label}</label><output id="po-${p.id}--${s.k}"></output>
