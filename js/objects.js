@@ -1,7 +1,7 @@
 // "Caderneta" cards: each card is a real object of the first year, drawn on squared paper,
 // with the baby narrating in pen. drawObjectCard(ctx, kind, t, data, photo) for t in seconds.
 import { HAND, TYPE, NUM, SANS, PAL as C, clamp, seg, outCubic, outBack, countUp, wrapText as wrap,
-  paper as paperWH, hand, label, cadHeader, cadFooter, tape, wordmark, typed, SITE, fitFont } from './caderneta.js?v=26';
+  paper as paperWH, hand, label, cadHeader, cadFooter, tape, wordmark, typed, SITE, fitFont } from './caderneta.js?v=27';
 
 const rr = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
 export const W = 1080, H = 1920;
@@ -106,7 +106,8 @@ function pulseira(ctx, t, d, photo) {
   ctx.globalAlpha = seg(t, 3.0, 3.3);
   label(ctx, 'IDENTIFICAÇÃO', 72, 1350, C.ink, seg(t, 3.0, 3.4), 30);
   ctx.globalAlpha = 1;
-  const note = d.birthTimeSpoken ? `Cheguei às ${d.birthTimeSpoken}.\nJá avisando: esse vai ser meu horário.` : d.birthShort ? `Cheguei em ${d.birthShort}.\nDesde então, ninguém aqui dorme.` : 'Cheguei.\nDesde então, ninguém aqui dorme.';
+  const nights = d.sleepsWell ? 'E já durmo a noite toda.' : 'Desde então, ninguém aqui dorme.';
+  const note = d.birthTimeSpoken ? `Cheguei às ${d.birthTimeSpoken}.\n${d.sleepsWell ? nights : 'Já avisando: esse vai ser meu horário.'}` : d.birthShort ? `Cheguei em ${d.birthShort}.\n${nights}` : `Cheguei.\n${nights}`;
   const end = hand(ctx, note, 72, 1450, 84, C.pen, seg(t, 3.3, 4.9), W - 144);
   ctx.globalAlpha = seg(t, 4.9, 5.2);
   ctx.font = `700 58px ${HAND}`; ctx.fillStyle = C.pen; ctx.textAlign = 'right';
@@ -179,13 +180,13 @@ function mamadeira(ctx, t, d) {
   shock.forEach((l, i) => { ctx.globalAlpha = seg(t, 3.0 + i * .15, 3.3 + i * .15); ctx.fillText(l, 590, sy + i * 52); });
   ctx.globalAlpha = 1;
   const hy = sy + shock.length * 52 + 120;
-  hand(ctx, 'De nada.', 590, hy, 110, C.pen, seg(t, 3.8, 4.6), 440);
+  const end = hand(ctx, d.milkConn || 'De nada.', 590, hy, 84, C.pen, seg(t, 3.8, 4.6), 430);
   // scribble underline
   const u = seg(t, 4.6, 5.0);
   if (u > 0) {
     ctx.strokeStyle = C.coralDeep; ctx.lineWidth = 7; ctx.lineCap = 'round';
     ctx.beginPath();
-    for (let i = 0; i <= 40 * u; i++) { const x = 590 + i * 9, y = hy + 34 + Math.sin(i * .9) * 6; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    for (let i = 0; i <= 40 * u; i++) { const x = 590 + i * 9, y = end + 34 + Math.sin(i * .9) * 6; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
     ctx.stroke(); ctx.lineCap = 'butt';
   }
   ctx.globalAlpha = seg(t, 4.8, 5.2) * .8;
@@ -355,7 +356,7 @@ function baba(ctx, t, d, photo) {
   const lines = wrap(ctx, d.nightShock || '', W - 144);
   lines.forEach((l, i) => { ctx.globalAlpha = seg(t, 3.7 + i * .15, 4.0 + i * .15); ctx.fillText(l, 72, ty + 300 + i * 52); });
   ctx.globalAlpha = 1;
-  hand(ctx, `Era saudade.${sign(d)}`, 72, ty + 300 + lines.length * 52 + 100, 88, C.butter, seg(t, 4.3, 5.3), W - 144);
+  hand(ctx, `${d.nightConn || 'Era saudade.'}${sign(d)}`, 72, ty + 300 + lines.length * 52 + 100, 88, C.butter, seg(t, 4.3, 5.3), W - 144);
   footer(ctx, C.cream, C.coral, C.night);
 }
 
@@ -487,7 +488,7 @@ function gota(ctx, t, d) {
   ctx.globalAlpha = 1;
 
   // closing, in pen, across the page; a heart lands at the end
-  const conn = d.milkConn || 'Delivery 24 horas, sem taxa de entrega.';
+  const conn = d.milkConn || 'Pedi de madrugada. Sempre chegou.';
   const cs = 80, cy0 = 1580;
   const last = hand(ctx, conn, 72, cy0, cs, C.pen, seg(t, 3.6, 4.6), W - 144);
   ctx.font = `700 ${cs}px ${HAND}`;
@@ -512,7 +513,7 @@ export function drawCtaPage(ctx, t, d, w = W, h = H) {
   header(ctx, d, ink, t);
 
   ctx.globalAlpha = .5 + .5 * seg(t, 0, .2);
-  label(ctx, typed('ÚLTIMA PÁGINA', seg(t, 0, .5)), 72, 240, ink, 1, 30);
+  label(ctx, typed('CONVITE', seg(t, 0, .5)), 72, 240, ink, 1, 30);
   ctx.globalAlpha = 1;
   hand(ctx, 'E o seu?', 72, 390, 120, C.pen, seg(t, .05, .7), W - 144);
 
@@ -579,7 +580,7 @@ export function drawCtaPage(ctx, t, d, w = W, h = H) {
 
   // thanks, then the wordmark closes the notebook
   ctx.font = `700 64px ${HAND}`;
-  const thanks = 'Valeu por ler até a última página.';
+  const thanks = 'Valeu por ler até aqui.';
   hand(ctx, thanks, (W - ctx.measureText(thanks).width) / 2, d.video ? 1400 : 1650, 64, C.pen, d.video ? seg(t, 2.2, 3.2) : seg(t, 3.3, 4.3), W - 144);
   ctx.globalAlpha = .6 + .4 * seg(t, 0, .3);
   ctx.font = `800 64px ${SANS}`;

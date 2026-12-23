@@ -130,7 +130,7 @@ export const band = (days) => days < 365 ? 'bebe' : days < 730 ? '1-2a' : '2-3a'
 // Toddlers in free play: ~2.400 steps and ~17 falls per hour (Adolph et al., 2012); ~3 h of play a day.
 // Diapers: ~R$ 1,20 each (rough average of popular brands, 2026). One "shhh" every 2 s while rocking.
 export const DIAPER_PRICE = 1.2, SHH_EVERY_S = 2;
-const STREAMING_MONTH = 40;   // ~R$ 40 a month for one streaming plan
+export const PIZZA_PRICE = 60;   // ~R$ 60 for a delivery pizza
 
 const STEPS_DAY = 7100, FALLS_DAY = 50, RAMP_START = 0.3, RAMP_DAYS = 60;
 
@@ -233,14 +233,14 @@ const fmtN = (n) => n.toLocaleString('pt-BR', { maximumFractionDigits: 0 });
 
 const ROUTES = [
   [21.1, 'uma meia maratona'], [42.2, 'uma maratona inteira'], [58, 'de São Paulo a Jundiaí'],
-  [95, 'de São Paulo a Campinas'], [200, 'de São Paulo a Santos, ida e volta duas vezes'], [408, 'de São Paulo a Curitiba'],
+  [95, 'de São Paulo a Campinas'], [150, 'de São Paulo a Santos, ida e volta'], [300, 'de São Paulo a Santos, ida e volta duas vezes'], [408, 'de São Paulo a Curitiba'],
   [586, 'de São Paulo a Belo Horizonte'], [1015, 'de São Paulo a Brasília'], [1960, 'de São Paulo a Salvador']
 ];
 
 export function pickComparison(kind, v) {
   switch (kind) {
     case 'milk':
-      return v < 60 ? { n: v / 0.35, label: 'latinhas de refrigerante' }
+      return v < 30 ? { n: v / 0.19, label: 'copos americanos' }
         : v < 600 ? { n: v / 20, label: 'galões de água de 20 litros' }
         : { n: v / 150, label: 'banheiras cheias' };
     case 'walk': {
@@ -249,15 +249,10 @@ export function pickComparison(kind, v) {
       return { n: v / r[0], label: r[1] };
     }
     case 'hours': {
-      // Under ~11 h: 9 pm soap opera chapters (~45 min). Then football matches (90 min), 38 a season.
-      if (v < 11) { const n = Math.max(1, Math.round(v / 0.75)); return { n, label: 'capítulos da novela das 9', text: `${fmtN(n)} ${n === 1 ? 'capítulo' : 'capítulos'} da novela das 9` }; }
-      const games = v / 1.5, seasons = games / 38;
-      if (games < 30) return { n: games, label: 'jogos de futebol', text: `${fmtN(Math.round(games))} jogos de futebol` };
-      if (games < 38) return { n: games, label: 'jogos de futebol', text: 'quase o Brasileirão inteiro do seu time' };
-      if (seasons < 1.3) return { n: seasons, label: 'Brasileirão', text: 'o Brasileirão inteiro do seu time' };
-      if (seasons < 1.75) return { n: seasons, label: 'Brasileirão', text: 'um Brasileirão e meio do seu time' };
-      const n = Math.round(seasons);
-      return { n, label: 'Brasileirões', text: `uns ${fmtN(n)} Brasileirões inteiros do seu time` };
+      // Under 12 h: 9 pm soap opera chapters (~45 min). Then what the parents really lost: 8-hour nights of sleep.
+      if (v < 12) { const n = Math.max(1, Math.round(v / 0.75)); return { n, label: 'capítulos da novela das 9', text: `Dava pra ver ${fmtN(n)} ${n === 1 ? 'capítulo' : 'capítulos'} da novela das 9` }; }
+      const n = Math.round(v / 8);
+      return { n, label: 'noites de sono', text: `Dá ${fmtN(n)} noites de sono, daquelas de 8 horas` };
     }
     case 'diapers': {
       // ~2 cm per diaper stacked; ~3 m per building floor.
@@ -273,11 +268,8 @@ export function pickComparison(kind, v) {
         : 'da altura de um banquinho';
       return { n: m, label, meters: m, kg: v * 0.15 };
     }
-    case 'money': {
-      const months = v / STREAMING_MONTH;
-      return months < 24 ? { n: Math.max(1, Math.round(months)), label: 'meses de streaming', unit: 'mês' }
-        : { n: Math.round(months / 12), label: 'anos de streaming', unit: 'ano' };
-    }
+    case 'money':
+      return { n: Math.max(1, Math.round(v / PIZZA_PRICE)), label: 'pizzas' };
     case 'kcal':
       return { n: v / 2600, label: 'maratonas corridas', brigadeiros: v / 100 };
     default:

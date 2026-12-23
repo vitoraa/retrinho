@@ -1,5 +1,5 @@
 // Timing of the retro video. Everything changes on a bar of the music, so cards turn with it.
-import { BAR } from './music.js?v=26';
+import { BAR } from './music.js?v=27';
 
 export const CARD = 3 * BAR;      // about 6.7 s: the card plays, then rests about 2 s so people can read it
 export const OPENING = BAR;       // the child's photo, full screen

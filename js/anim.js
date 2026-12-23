@@ -1,8 +1,8 @@
 // Animated card renderer: drawFrame(ctx, spec, t, title, opts) for t in seconds.
 // The same frame feeds the screen and, later, video export.
-import { lum, rr, drawIcon } from './render.js?v=26';
-import { TYPE, NUM, SANS, PAL, isDark, penFor, gridFor, paper, hand, handHeight, cadHeader, cadFooter, wordmark, tape, wrapText, countUp, fitFont } from './caderneta.js?v=26';
-import { drawObjectCard, objDuration, OBJ_HITS } from './objects.js?v=26';
+import { lum, rr, drawIcon } from './render.js?v=27';
+import { TYPE, NUM, SANS, PAL, isDark, penFor, gridFor, paper, hand, handHeight, cadHeader, cadFooter, wordmark, tape, wrapText, countUp, fitFont } from './caderneta.js?v=27';
+import { drawObjectCard, objDuration, OBJ_HITS } from './objects.js?v=27';
 
 export const W = 1080, H = 1920;
 const HERO_TOP = 190, HERO_H = 900;
@@ -117,7 +117,7 @@ function sigHeart(ctx, t, th, b, bpm) {
 }
 function sigECG(ctx, t, x0, x1, yb, amp = 110) {
   const len = x1 - x0, head = (t * 420) % (len + 200);
-  ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 9; ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#23201C'; ctx.lineWidth = 7; ctx.lineJoin = 'round';
   ctx.beginPath();
   for (let x = 0; x <= Math.min(head, len); x += 4) {
     const ph = (x / 230) % 1;
