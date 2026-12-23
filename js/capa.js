@@ -1,7 +1,7 @@
 // Page background: outlines of real family scenes (traced from photos) that flow into one another.
 // Each scene has the same number of points, so point i of one scene slides to point i of the next,
 // in a wave that runs along the line. Drawn as a soft embossed line: off-white stroke + its shadow.
-import SCENES from './capa-data.js?v=22';
+import SCENES from './capa-data.js?v=23';
 
 const HOLD = 2600, MORPH = 1900, DRAW_IN = 1600, WAVE = 0.45;
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);

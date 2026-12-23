@@ -22,20 +22,9 @@ export const MARK = (() => {
 const mine = (() => { try { return localStorage.getItem('retrinho_nao_conta') === '1'; } catch { return false; } })();
 const off = mine || !!window.claude || !/^https?:$/.test(location.protocol) || /^(localhost|127\.|\[::1\])|\.localhost$/.test(location.hostname); // no counting from local tests
 
-// A/B test of the cover: 'linhas' (animated outlines) or 'cards' (example cards).
-// The draw is kept in this browser so a person sees the same cover on every visit; it says nothing about them.
-// ?capa=cards or ?capa=linhas shows one cover without changing the draw, and is counted apart ("_teste").
-export const CAPA = (() => {
-  const q = params.get('capa');
-  if (q === 'cards' || q === 'linhas') return q;
-  let v = null;
-  try { v = localStorage.getItem('retrinho_capa'); } catch {}
-  if (v !== 'cards' && v !== 'linhas') {
-    v = Math.random() < 0.5 ? 'cards' : 'linhas';
-    try { localStorage.setItem('retrinho_capa', v); } catch {}
-  }
-  return v;
-})();
+// The cover: example cards for everyone (decided on 2026-12-23, ending the 50/50 draw).
+// ?capa=linhas still shows the animated outlines; any ?capa= visit is counted apart ("_teste").
+export const CAPA = params.get('capa') === 'linhas' ? 'linhas' : 'cards';
 const CAPA_PROP = params.has('capa') ? `${CAPA}_teste` : CAPA;
 
 export function track(event, props = {}) {

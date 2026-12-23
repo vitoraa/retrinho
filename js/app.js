@@ -1,15 +1,15 @@
-import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=22';
-import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE } from './cards.js?v=22';
-import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=22';
-import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=22';
-import { musicTrack, renderMusic } from './music.js?v=22';
-import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=22';
-import { zipStore } from './zip.js?v=22';
-import { PURCHASE, selling } from './config.js?v=22';
-import { load, save, drop as forget, draftKey, loadDrafts, newPass, passValid, daysLeft, draftExpired } from './store.js?v=22';
-import { SITE } from './caderneta.js?v=22';
-import { track, flagOn, CAPA, MARK } from './track.js?v=22';
-import { startBackground } from './capa.js?v=22';
+import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=23';
+import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE } from './cards.js?v=23';
+import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=23';
+import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=23';
+import { musicTrack, renderMusic } from './music.js?v=23';
+import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=23';
+import { zipStore } from './zip.js?v=23';
+import { PURCHASE, selling } from './config.js?v=23';
+import { load, save, drop as forget, draftKey, loadDrafts, newPass, passValid, daysLeft, draftExpired } from './store.js?v=23';
+import { SITE } from './caderneta.js?v=23';
+import { track, flagOn, CAPA, MARK } from './track.js?v=23';
+import { startBackground } from './capa.js?v=23';
 
 {
 const $ = (id) => document.getElementById(id);
