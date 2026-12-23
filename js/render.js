@@ -1,8 +1,8 @@
 // Draws share-ready cards on canvas at final resolution.
 
 export const SIZES = { story: [1080, 1920], feed: [1080, 1350] };
-import { NUM, SANS, TYPE, CAD_FONTS, PAL, paper, gridFor, penFor, isDark, cadHeader, cadFooter, hand, handHeight, tape } from './caderneta.js?v=21';
-import { drawCtaPage } from './objects.js?v=21';
+import { NUM, SANS, TYPE, CAD_FONTS, PAL, paper, gridFor, penFor, isDark, cadHeader, cadFooter, hand, handHeight, tape } from './caderneta.js?v=22';
+import { drawCtaPage } from './objects.js?v=22';
 const DISPLAY = NUM;
 const BODY = SANS;
 const MARK = 'retrinho · faça a retro do seu filho';

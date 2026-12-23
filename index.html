@@ -290,10 +290,8 @@ body:has(#s-cover.on) #app{background:transparent}
   <p class="note" id="payLine" hidden style="margin-top:10px;font-size:15px"></p>
   <div id="resumeBox" hidden></div>
   <div class="grow" style="min-height:16px"></div>
-  <div class="fields" style="margin:12px 0 0;gap:10px">
-    <button id="go">Fazer a retro do meu filho</button>
-    <div class="row demos"><button id="demo" class="ghost">Exemplo: 1 mês</button><button id="demo2" class="ghost">Exemplo: 2 anos</button></div>
-  </div>
+  <div class="row demos"><button id="demo" class="ghost">Exemplo: 1 mês</button><button id="demo2" class="ghost">Exemplo: 2 anos</button></div>
+  <div class="stick"><button id="go">Fazer a retro do meu filho</button><button id="resume" hidden></button></div>
 </section>
 
 <section id="s-baby">
@@ -369,7 +367,7 @@ body:has(#s-cover.on) #app{background:transparent}
   </div>
   <div class="fields" id="sliders"></div>
   <div class="fields" style="margin-top:14px" id="wakeBox"><label class="f">A que horas mais acorda de madrugada?<input id="wakeTime" type="time" value="03:00"></label></div>
-  <button id="next2">Continuar</button>
+  <div class="stick"><button id="next2">Continuar</button></div>
 </section>
 
 <section id="s-firsts">
@@ -378,7 +376,7 @@ body:has(#s-cover.on) #app{background:transparent}
   <p class="sub" id="firstsSub">Marque o que já aconteceu e com quantos meses. Pode pular.</p>
   <div class="fields" id="firsts"></div>
   <label class="f" id="firstWordBox" hidden style="margin-bottom:18px">Qual foi a primeira palavra? (opcional)<input id="firstWord" type="text" autocomplete="off" maxlength="30" placeholder="Ex.: mamã, papá, auau"></label>
-  <button id="next3">Continuar</button>
+  <div class="stick"><button id="next3">Continuar</button></div>
 </section>
 
 <section id="s-fav">
@@ -392,7 +390,7 @@ body:has(#s-cover.on) #app{background:transparent}
     <label class="f">Quantas palavras fala, mais ou menos<input id="words" type="number" inputmode="numeric" min="0" max="3000" step="10" placeholder="Ex.: 150"></label>
     <label class="f">A frase do ano<textarea id="quote" maxlength="90" rows="3" placeholder="Ex.: Papai, a lua tá me seguindo"></textarea></label>
   </div>
-  <button id="next4">Continuar</button>
+  <div class="stick"><button id="next4">Continuar</button></div>
 </section>
 
 <section id="s-photos">
@@ -406,7 +404,7 @@ body:has(#s-cover.on) #app{background:transparent}
   </label>
   <div class="thumbs" id="thumbs"></div>
   <div class="grow" style="min-height:18px"></div>
-  <button id="make">Gerar minha retro</button>
+  <div class="stick"><button id="make">Gerar minha retro</button></div>
 </section>
 
 <section id="s-gen">
@@ -515,6 +513,6 @@ body:has(#s-cover.on) #app{background:transparent}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script type="module" src="js/app.js?v=21"></script>
+<script type="module" src="js/app.js?v=22"></script>
 </body>
 </html>

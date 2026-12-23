@@ -1,15 +1,15 @@
-import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=21';
-import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE } from './cards.js?v=21';
-import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=21';
-import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=21';
-import { musicTrack, renderMusic } from './music.js?v=21';
-import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=21';
-import { zipStore } from './zip.js?v=21';
-import { PURCHASE, selling } from './config.js?v=21';
-import { load, save, drop as forget, draftKey, loadDrafts, newPass, passValid, daysLeft, draftExpired } from './store.js?v=21';
-import { SITE } from './caderneta.js?v=21';
-import { track, flagOn, CAPA, MARK } from './track.js?v=21';
-import { startBackground } from './capa.js?v=21';
+import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=22';
+import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE } from './cards.js?v=22';
+import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=22';
+import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=22';
+import { musicTrack, renderMusic } from './music.js?v=22';
+import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=22';
+import { zipStore } from './zip.js?v=22';
+import { PURCHASE, selling } from './config.js?v=22';
+import { load, save, drop as forget, draftKey, loadDrafts, newPass, passValid, daysLeft, draftExpired } from './store.js?v=22';
+import { SITE } from './caderneta.js?v=22';
+import { track, flagOn, CAPA, MARK } from './track.js?v=22';
+import { startBackground } from './capa.js?v=22';
 
 {
 const $ = (id) => document.getElementById(id);
@@ -992,17 +992,24 @@ async function openKept() {
   if (status) show('s-cover');
 }
 // One box per child, on the cover: the phone layout and the wide one each have their place for it.
+// On the phone, the button pinned to the bottom continues the retro when there is only one kept.
 function drawResume(drafts) {
-  const html = drafts.map((d, i) => {
+  const one = drafts.length === 1 ? drafts[0] : null;
+  const resume = async (d) => { await restoreDraft(d); make({ quick: true }); };
+  $('go').hidden = !!one; $('resume').hidden = !one;
+  if (one) $('resume').textContent = `Continuar a retro${one.input.name ? ` ${gram(one.input.sex).de} ${one.input.name}` : ''}`;
+  $('resume').onclick = () => one && resume(one);
+  const htmlFor = (pinned) => drafts.map((d, i) => {
     const n = d.input.name, paid = PAY && passValid(passes);
-    return `<div class="offer"><b>Continuar a retro${n ? ` ${gram(d.input.sex).de} ${esc(n)}` : ''}</b><p>${paid ? `Vídeos liberados por mais ${pl(daysLeft(passes), 'dia', 'dias')}. Guardada só neste aparelho.` : 'Guardada só neste aparelho, por 2 dias.'}</p>
-      <div class="row"><button class="small" data-resume="${i}">Continuar</button><button class="ghost small" data-drop="${i}">Apagar daqui</button></div></div>`;
+    return `<div class="offer"><b>${pinned ? 'A' : 'Continuar a'} retro${n ? ` ${gram(d.input.sex).de} ${esc(n)}` : ''}${pinned ? ' está aqui' : ''}</b><p>${paid ? `Vídeos liberados por mais ${pl(daysLeft(passes), 'dia', 'dias')}. Guardada só neste aparelho.` : 'Guardada só neste aparelho, por 2 dias.'}</p>
+      <div class="row">${pinned ? '<button class="ghost small" data-new="1">Fazer outra</button>' : `<button class="small" data-resume="${i}">Continuar</button>`}<button class="ghost small" data-drop="${i}">Apagar daqui</button></div></div>`;
   }).join('');
   for (const box of [$('resumeBox'), $('resumeSide')]) {
-    box.hidden = !drafts.length; box.innerHTML = html;
+    box.hidden = !drafts.length; box.innerHTML = htmlFor(!!one && box.id === 'resumeBox');
     box.onclick = async (e) => {
       const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.resume) { await restoreDraft(drafts[+b.dataset.resume]); make({ quick: true }); return; }
+      if (b.dataset.new) { $('go').click(); return; }
+      if (b.dataset.resume) { resume(drafts[+b.dataset.resume]); return; }
       if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Apagar mesmo?'; return; }
       try { await forget(draftKey(drafts[+b.dataset.drop].input.birth)); toast('Apagada deste aparelho'); }
       catch { toast('Não deu pra apagar. Tente de novo.'); }
