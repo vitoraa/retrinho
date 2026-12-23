@@ -25,6 +25,34 @@ export const isDark = (hex) => lum(hex) < .2;
 // Pen color that reads on a background: blue ballpoint on paper, butter on the night pages.
 export const penFor = (bg) => isDark(bg) ? PAL.butter : lum(bg) < .4 ? '#14283D' : PAL.pen;
 
+// Where to draw a photo so it covers a w×h box: [x, y, width, height] from the box's corner.
+// The usual crop is the middle of the photo, slightly up. photo.face (0 to 1) can change it:
+// {x, y, w, h}, found by js/rosto.js: nothing changes while the whole face shows; the more of it the crop would cut,
+//   the closer it moves to the middle (little by little, so a box that changes size in the video never jumps);
+// {x, y}, marked by the parent: always goes to the middle, zooming in a little when it is near the edge of the photo.
+// `low`: the part of the box, from the top, that no text covers.
+export function placeCover(img, w, h, z = 1, ty = .46, low = 1) {
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, f = img.face;
+  let s = Math.max(w / iw, h / ih);
+  if (!f || f.w) {
+    // a face too low in the photo to get clear of the text: zoom in, up to 1.35, so that the photo can go up,
+    // never so much that the face stops fitting
+    if (f && low < 1) s = Math.max(s, Math.min(s * 1.35, w / (f.w * 1.2 * iw), h * low / (f.h * 1.2 * ih), h * (1 - low) / (Math.max(.01, 1 - f.y - f.h * .6) * ih)));
+    s *= z;
+    const shift = (box, size, usual, mid, face, to, end) => {
+      if (!f) return usual;
+      const half = face * size * .6, c = mid * size, cut = Math.max(half - c - usual, usual + c + half - end);   // the face plus 10% on each side
+      const k = Math.max(0, Math.min(1, cut / (half * .4)));
+      return usual + (Math.min(0, Math.max(box - size, to - c)) - usual) * k;
+    };
+    return [shift(w, iw * s, (w - iw * s) / 2, f?.x, f?.w, w / 2, w), shift(h, ih * s, (h - ih * s) * .35, f?.y, f?.h, h * ty, h * low), iw * s, ih * s];
+  }
+  const e = 1e-6, need = Math.max(w / 2 / (Math.min(f.x, 1 - f.x) * iw + e), h * ty / (f.y * ih + e), h * (1 - ty) / ((1 - f.y) * ih + e));
+  s = Math.max(s, Math.min(need, s * 1.7)) * z;
+  const at = (want, box, size) => Math.min(0, Math.max(box - size, want));
+  return [at(w / 2 - f.x * iw * s, w, iw * s), at(h * ty - f.y * ih * s, h, ih * s), iw * s, ih * s];
+}
+
 export function countUp(big, k) {
   const m = big.match(/^([~+]?)(\d[\d.]*(?:,\d+)?)(.*)$/);
   if (!m) return big;

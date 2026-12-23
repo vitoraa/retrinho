@@ -1,9 +1,9 @@
 // Animated card renderer: drawFrame(ctx, spec, t, title, opts) for t in seconds.
 // The same frame feeds the screen and, later, video export.
-import { lum, rr, drawIcon } from './render.js?v=28';
-import { HAND, TYPE, NUM, SANS, PAL, isDark, penFor, gridFor, paper, hand, handHeight, cadHeader, cadFooter, wordmark, tape, wrapText, countUp, fitFont } from './caderneta.js?v=28';
-import { drawHero, heroOn } from './heroes.js?v=28';
-import { drawObjectCard, objDuration, OBJ_HITS } from './objects.js?v=28';
+import { lum, rr, drawIcon } from './render.js?v=29';
+import { placeCover, HAND, TYPE, NUM, SANS, PAL, isDark, penFor, gridFor, paper, hand, handHeight, cadHeader, cadFooter, wordmark, tape, wrapText, countUp, fitFont } from './caderneta.js?v=29';
+import { drawHero, heroOn } from './heroes.js?v=29';
+import { drawObjectCard, objDuration, OBJ_HITS } from './objects.js?v=29';
 
 export const W = 1080, H = 1920;
 const HERO_TOP = 190, HERO_H = 900;
@@ -22,10 +22,9 @@ const lerp = (a, b, k) => a + (b - a) * k;
 // Photo with slow zoom (Ken Burns), cropped to cover the box.
 function photoKB(ctx, img, x, y, w, h, t) {
   const z = 1.14 - .14 * outCubic(seg(t, 0, 6));
-  const s = Math.max(w / img.naturalWidth, h / img.naturalHeight) * z;
-  const iw = img.naturalWidth * s, ih = img.naturalHeight * s;
+  const [dx, dy, iw, ih] = placeCover(img, w, h, z);
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-  ctx.drawImage(img, x + (w - iw) / 2, y + (h - ih) * .35, iw, ih);
+  ctx.drawImage(img, x + dx, y + dy, iw, ih);
   ctx.restore();
 }
 
@@ -344,10 +343,9 @@ export function drawOpening(ctx, spec, photo, title, t, k, tCard) {
   ctx.translate(lerp(W / 2, to.cx, e), lerp(H / 2, to.cy, e)); ctx.rotate(to.rot * e);
   if (land) { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(-w / 2, -h / 2, w, h); }
   const bw = w - pad * 2, bh = h - pad * 2 - foot;
-  const s = Math.max(bw / photo.naturalWidth, bh / photo.naturalHeight) * lerp(1 + .03 * t, to.z, land ? e : 0);
-  const iw = photo.naturalWidth * s, ih = photo.naturalHeight * s;
+  const [dx, dy, iw, ih] = placeCover(photo, bw, bh, lerp(1 + .03 * t, to.z, land ? e : 0), lerp(.38, .46, land ? e : 0), lerp(.6, 1, land ? e : 0));   // the title covers the bottom, so the face starts higher
   ctx.beginPath(); ctx.rect(-w / 2 + pad, -h / 2 + pad, bw, bh); ctx.clip();
-  ctx.drawImage(photo, -w / 2 + pad + (bw - iw) / 2, -h / 2 + pad + (bh - ih) * .35, iw, ih);
+  ctx.drawImage(photo, -w / 2 + pad + dx, -h / 2 + pad + dy, iw, ih);
   ctx.restore();
   ctx.globalAlpha = 1 - seg(k, 0, .35);
   if (ctx.globalAlpha > 0) {

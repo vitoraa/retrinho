@@ -1,16 +1,17 @@
-import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=28';
-import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE, retroYear, yearTitle, monthsOld } from './cards.js?v=28';
-import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=28';
-import { drawFrame, drawOpening, cardDuration, cardStill, cardHits } from './anim.js?v=28';
-import { timeline, indexAt, cardTime, FADE, MORPH, MIN_CARDS, maxCards } from './film.js?v=28';
-import { musicTrack, renderMusic } from './music.js?v=28';
-import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=28';
-import { zipStore } from './zip.js?v=28';
-import { PURCHASE, selling } from './config.js?v=28';
-import { load, save, drop as forget, draftKey, loadDrafts, newPass, passValid, daysLeft, draftExpired, DRAFT_DAYS } from './store.js?v=28';
-import { SITE } from './caderneta.js?v=28';
-import { track, flagOn, CAPA, MARK } from './track.js?v=28';
-import { startBackground } from './capa.js?v=28';
+import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=29';
+import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE, retroYear, yearTitle, monthsOld } from './cards.js?v=29';
+import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=29';
+import { drawFrame, drawOpening, cardDuration, cardStill, cardHits } from './anim.js?v=29';
+import { timeline, indexAt, cardTime, FADE, MORPH, MIN_CARDS, maxCards } from './film.js?v=29';
+import { musicTrack, renderMusic } from './music.js?v=29';
+import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=29';
+import { zipStore } from './zip.js?v=29';
+import { PURCHASE, selling } from './config.js?v=29';
+import { load, save, drop as forget, draftKey, loadDrafts, newPass, passValid, daysLeft, draftExpired, DRAFT_DAYS } from './store.js?v=29';
+import { SITE, placeCover } from './caderneta.js?v=29';
+import { findFace, warm } from './rosto.js?v=29';
+import { track, flagOn, CAPA, MARK } from './track.js?v=29';
+import { startBackground } from './capa.js?v=29';
 
 {
 const $ = (id) => document.getElementById(id);
@@ -423,21 +424,72 @@ function addFiles(list) {
   for (const f of [...list].filter(f => f.type.startsWith('image/')).slice(0, 6 - photos.length)) {
     const url = URL.createObjectURL(f);
     const img = new Image();
-    img.onload = () => drawThumbs();
+    const p = { url, img, file: f };
+    img.onload = () => { drawThumbs(); seekFace(p); };
     img.src = url;
-    photos.push({ url, img, file: f });
+    photos.push(p);
   }
   drawThumbs();
 }
+// Looks for the face by itself; a mark made by hand always wins. If it can't look, the photo keeps the usual crop.
+function seekFace(p) {
+  p.seek = findFace(p.img).catch(() => null).then(face => {
+    if (!face || p.img.face || !photos.includes(p)) return;
+    p.img.face = face;
+    const box = $('thumbs').children[photos.indexOf(p)]; if (!box) return;
+    drawCrop(box.querySelector('canvas'), p.img); box.querySelector('span').textContent = 'rosto ok';
+    box.querySelector('.face').setAttribute('aria-label', `Foto ${photos.indexOf(p) + 1}: rosto encontrado, mudar`);
+  });
+}
 function drawThumbs() {
-  $('thumbs').innerHTML = photos.map((p, i) => `<div><img src="${p.url}" alt="Foto ${i + 1}"><button aria-label="Remover foto ${i + 1}" data-rm="${i}">×</button></div>`).join('');
+  $('thumbs').innerHTML = photos.map((p, i) => `<div><button class="face" data-face="${i}" aria-label="Foto ${i + 1}: ${p.img.face ? 'rosto marcado, mudar' : 'marcar o rosto'}"><canvas width="240" height="262"></canvas><span>${p.img.face ? 'rosto ok' : 'marcar rosto'}</span></button><button class="rm" aria-label="Remover foto ${i + 1}" data-rm="${i}">×</button></div>`).join('');
+  photos.forEach((p, i) => drawCrop($('thumbs').children[i].querySelector('canvas'), p.img));
+  $('faceHint').hidden = !photos.length;
   $('make').textContent = photos.length ? 'Gerar minha retro' : 'Gerar sem fotos';
 }
 $('files').addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
 $('thumbs').addEventListener('click', (e) => {
+  const f = e.target.closest('[data-face]'); if (f) { openFace(+f.dataset.face); return; }
   const i = e.target.dataset.rm; if (i == null) return;
   URL.revokeObjectURL(photos[i].url); photos.splice(+i, 1); drawThumbs();
 });
+// The photo as the cards will crop it (same shape as the taped photo).
+function drawCrop(cv, img) {
+  if (!img.complete || !img.naturalWidth) return;
+  const [x, y, w, h] = placeCover(img, cv.width, cv.height);
+  cv.getContext('2d').drawImage(img, x, y, w, h);
+}
+// ---------- Where the face is: the parent taps it once and every card crops around it ----------
+let faceI = 0, faceAt = null;
+function openFace(i) {
+  const img = photos[i]?.img; if (!img?.naturalWidth) return;
+  faceI = i; faceAt = img.face || { x: .5, y: .4 };
+  $('faceImg').src = photos[i].url;
+  openDlg('faceSheet', 'faceBox'); drawFace();
+}
+function drawFace() {
+  $('faceRing').style.left = faceAt.x * 100 + '%'; $('faceRing').style.top = faceAt.y * 100 + '%';
+  drawCrop($('facePv'), photos[faceI].img);
+}
+function moveFace(x, y) {
+  const c = (v) => Math.max(.02, Math.min(.98, v));
+  faceAt = { x: c(x), y: c(y) }; const { img } = photos[faceI], was = img.face;
+  img.face = faceAt; drawFace(); img.face = was;
+}
+const facePt = (e) => { const r = $('faceImg').getBoundingClientRect(); moveFace((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); };
+$('faceBox').addEventListener('pointerdown', (e) => { $('faceBox').setPointerCapture(e.pointerId); facePt(e); });
+$('faceBox').addEventListener('pointermove', (e) => { if ($('faceBox').hasPointerCapture(e.pointerId)) facePt(e); });
+$('faceBox').addEventListener('keydown', (e) => {
+  const d = { ArrowLeft: [-.03, 0], ArrowRight: [.03, 0], ArrowUp: [0, -.03], ArrowDown: [0, .03] }[e.key]; if (!d) return;
+  e.preventDefault(); moveFace(faceAt.x + d[0], faceAt.y + d[1]);
+});
+const closeFace = () => closeDlg('faceSheet');
+$('faceClose').onclick = closeFace;
+$('faceSheet').addEventListener('click', (e) => { if (e.target === $('faceSheet')) closeFace(); });
+$('faceOk').onclick = () => {
+  photos[faceI].img.face = faceAt; closeFace(); drawThumbs();
+  $('thumbs').children[faceI]?.querySelector('.face').focus({ preventScroll: true });
+};
 const drop = document.querySelector('.drop');
 $('dropT').textContent = isTouch ? 'Toque para escolher fotos' : 'Clique ou arraste fotos';
 drop.addEventListener('dragover', (e) => e.preventDefault());
@@ -496,6 +548,7 @@ async function make({ quick = false, line = '', keep = true } = {}) {
   built = { metrics, cards: buildCards(metrics, inp), title: periodTitle(metrics.days, inp.year, inp.birth), headline: headline(metrics, inp), urls: {}, blobs: {}, videos: [], who: appTitle(metrics, inp), chosen: null };
   const stopLoader = loader(inp, metrics, line);
   await fontsReady();
+  await Promise.race([Promise.all(photos.map(p => p.seek)), new Promise(r => setTimeout(r, 8000))]);   // the cards need to know where the faces are
   await Promise.all([renderAll(format), new Promise(r => setTimeout(r, quick === true ? 600 : 3400))]);
   stopLoader();
   if (keep) saveDraft().then(refreshResume).catch(() => {});   // with the latest photos
@@ -1051,12 +1104,13 @@ function passNote() {
 function payMsg(text) { if (!PAY) return; $('payMsg').textContent = text; $('payMsg').hidden = !text; }
 
 // ---------- The retro stays in this browser, so a reload doesn't lose it ----------
-const saveDraft = (ref = '') => save(draftKey(state.input.birth), { at: Date.now(), ref, want: ref ? want : 'retro', input: state.input, touched: state.touched, photos: photos.map(p => p.file).filter(Boolean) });
+const saveDraft = (ref = '') => save(draftKey(state.input.birth), { at: Date.now(), ref, want: ref ? want : 'retro', input: state.input, touched: state.touched, photos: photos.map(p => p.file).filter(Boolean), faces: photos.filter(p => p.file).map(p => p.img.face || null) });
 async function restoreDraft(draft) {
   state.input = { ...state.input, ...draft.input }; state.touched = draft.touched || {};
-  photos = await Promise.all((draft.photos || []).map(async (file) => {
+  photos = await Promise.all((draft.photos || []).map(async (file, i) => {
     const url = URL.createObjectURL(file), img = new Image();
     await new Promise(done => { img.onload = img.onerror = done; img.src = url; });   // works in a background tab too, unlike decode()
+    if (draft.faces?.[i]) img.face = draft.faces[i];
     return { url, img, file };
   }));
   syncBabyForm(); drawThumbs();
@@ -1394,7 +1448,7 @@ function closeSheet() {
 }
 
 // ---------- Dialogs: focus stays inside while open and goes back to the opener on close ----------
-const DIALOGS = ['sheet', 'bulkSheet', 'confirmSheet', 'buySheet', 'pickSheet'];
+const DIALOGS = ['sheet', 'bulkSheet', 'confirmSheet', 'buySheet', 'pickSheet', 'faceSheet'];
 const openers = {};
 const openDialog = () => DIALOGS.map($).find(d => d?.classList.contains('on')) || null;
 function openDlg(id, focusId) {
@@ -1432,6 +1486,7 @@ addEventListener('keydown', (e) => {
   else if ($('confirmSheet').classList.contains('on')) closeConfirm();
   else if ($('buySheet')?.classList.contains('on')) closeBuy();
   else if ($('pickSheet').classList.contains('on')) closePick();
+  else if ($('faceSheet').classList.contains('on')) closeFace();
 });
 $('doVideo').onclick = async () => {
   if (busy) return;
@@ -1509,7 +1564,7 @@ document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => {
   const to = BACK[state.screen]();
   if (to === 's-cover' || to === 's-baby') { show(to); snap(); } else goTo(to);
 });
-$('go').onclick = () => { syncBabyForm(); show('s-baby'); snap(); };
+$('go').onclick = () => { warm(); syncBabyForm(); show('s-baby'); snap(); };
 // the landing's buttons on wide screens do what the cover's buttons do
 for (const [a, b] of [['sideGo', 'go'], ['sideDemo', 'demo'], ['sideDemo2', 'demo2']]) $(a).onclick = () => $(b).click();
 $('demo').onclick = () => {

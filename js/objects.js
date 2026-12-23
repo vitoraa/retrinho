@@ -1,7 +1,7 @@
 // "Caderneta" cards: each card is a real object of the first year, drawn on squared paper,
 // with the baby narrating in pen. drawObjectCard(ctx, kind, t, data, photo) for t in seconds.
-import { HAND, TYPE, NUM, SANS, PAL as C, clamp, seg, outCubic, outBack, countUp, wrapText as wrap,
-  paper as paperWH, hand, label, cadHeader, cadFooter, tape, wordmark, typed, SITE, fitFont } from './caderneta.js?v=28';
+import { placeCover, HAND, TYPE, NUM, SANS, PAL as C, clamp, seg, outCubic, outBack, countUp, wrapText as wrap,
+  paper as paperWH, hand, label, cadHeader, cadFooter, tape, wordmark, typed, SITE, fitFont } from './caderneta.js?v=29';
 
 const rr = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
 export const W = 1080, H = 1920;
@@ -21,10 +21,8 @@ const blank = (v) => v == null || /^[\s—–-]*$/.test(String(v));
 const DE = { f: 'da', m: 'do' };
 const sign = (d) => d.sign ? ` — ${d.sign}` : '';
 function cover(ctx, img, x, y, w, h) {
-  const iw0 = img.naturalWidth || img.width, ih0 = img.naturalHeight || img.height;
-  const s = Math.max(w / iw0, h / ih0);
-  const iw = iw0 * s, ih = ih0 * s;
-  ctx.drawImage(img, x + (w - iw) / 2, y + (h - ih) * .35, iw, ih);
+  const [dx, dy, iw, ih] = placeCover(img, w, h);
+  ctx.drawImage(img, x + dx, y + dy, iw, ih);
 }
 
 // ---------- 1. Pulseira da maternidade ----------
@@ -199,7 +197,8 @@ function mamadeira(ctx, t, d) {
 // A modern parent unit: infrared (black-and-white) camera view with the monitor's own on-screen UI.
 const nvCache = new WeakMap();
 function infrared(img, w, h) {
-  if (nvCache.has(img)) return nvCache.get(img);
+  const at = img.face ? `${img.face.x},${img.face.y}` : '';   // marking the face again changes the crop
+  if (nvCache.get(img)?.at === at) return nvCache.get(img).c;
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const x = c.getContext('2d');
   cover(x, img, 0, 0, w, h);
@@ -209,7 +208,7 @@ function infrared(img, w, h) {
     a[i] = 18 + l * 215; a[i + 1] = 20 + l * 220; a[i + 2] = 28 + l * 222;
   }
   x.putImageData(px, 0, 0);
-  nvCache.set(img, c);
+  nvCache.set(img, { at, c });
   return c;
 }
 // Stand-in camera view when there is no photo: a sleeping baby seen from above.
