@@ -1,8 +1,8 @@
 // Animated card renderer: drawFrame(ctx, spec, t, title, opts) for t in seconds.
 // The same frame feeds the screen and, later, video export.
-import { lum, rr, drawIcon } from './render.js?v=24';
-import { TYPE, NUM, SANS, PAL, isDark, penFor, gridFor, paper, hand, handHeight, cadHeader, cadFooter, wordmark, tape, wrapText, countUp, fitFont } from './caderneta.js?v=24';
-import { drawObjectCard, objDuration, OBJ_HITS } from './objects.js?v=24';
+import { lum, rr, drawIcon } from './render.js?v=25';
+import { TYPE, NUM, SANS, PAL, isDark, penFor, gridFor, paper, hand, handHeight, cadHeader, cadFooter, wordmark, tape, wrapText, countUp, fitFont } from './caderneta.js?v=25';
+import { drawObjectCard, objDuration, OBJ_HITS } from './objects.js?v=25';
 
 export const W = 1080, H = 1920;
 const HERO_TOP = 190, HERO_H = 900;
@@ -302,6 +302,40 @@ export function drawFrame(ctx, spec, t, title, { photo = null, layout = 'polaroi
   }
   ctx.globalAlpha = 1;
   cadFooter(ctx, W, H, th.ink, mark, th.bg);
+}
+
+// The video's opening: the child's photo fills the screen, then shrinks into the photo on the first card.
+// k 0..1 is the shrinking; tCard is the card's own time underneath, so the zoom matches when it lands.
+export function drawOpening(ctx, spec, photo, title, t, k, tCard) {
+  const e = inOut(clamp(k));
+  const pul = spec.obj?.kind === 'pulseira', land = pul || !spec.obj;
+  const to = pul ? { cx: 540, cy: 640, w: 600, h: 700, pad: 28, foot: 100, rot: .035, z: 1 } : { ...POL, z: 1.14 - .14 * outCubic(seg(tCard, 0, 6)) };
+  ctx.save();
+  ctx.globalAlpha = land ? 1 - seg(k, .85, 1) : 1 - e;   // cards with no polaroid: the photo fades into them
+  if (!land) Object.assign(to, { cx: W / 2, cy: H / 2, w: W, h: H, pad: 0, foot: 0, rot: 0 });
+  const w = lerp(W, to.w, e), h = lerp(H, to.h, e), pad = to.pad * e, foot = to.foot * e;
+  ctx.save();
+  ctx.translate(lerp(W / 2, to.cx, e), lerp(H / 2, to.cy, e)); ctx.rotate(to.rot * e);
+  if (land) { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(-w / 2, -h / 2, w, h); }
+  const bw = w - pad * 2, bh = h - pad * 2 - foot;
+  const s = Math.max(bw / photo.naturalWidth, bh / photo.naturalHeight) * lerp(1 + .03 * t, to.z, land ? e : 0);
+  const iw = photo.naturalWidth * s, ih = photo.naturalHeight * s;
+  ctx.beginPath(); ctx.rect(-w / 2 + pad, -h / 2 + pad, bw, bh); ctx.clip();
+  ctx.drawImage(photo, -w / 2 + pad + (bw - iw) / 2, -h / 2 + pad + (bh - ih) * .35, iw, ih);
+  ctx.restore();
+  ctx.globalAlpha = 1 - seg(k, 0, .35);
+  if (ctx.globalAlpha > 0) {
+    let g = ctx.createLinearGradient(0, 0, 0, 300);
+    g.addColorStop(0, 'rgba(20,18,15,.5)'); g.addColorStop(1, 'rgba(20,18,15,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 300);
+    g = ctx.createLinearGradient(0, 1050, 0, H);
+    g.addColorStop(0, 'rgba(20,18,15,0)'); g.addColorStop(.6, 'rgba(20,18,15,.72)'); g.addColorStop(1, 'rgba(20,18,15,.8)'); ctx.fillStyle = g; ctx.fillRect(0, 1050, W, H - 1050);
+    wordmark(ctx, 72, 150, '#FFFFFF', PAL.coral, 52);
+    let size = 150, lines;
+    for (;; size -= 6) { ctx.font = `700 ${size}px ${NUM}`; lines = wrapText(ctx, title, W - 144); if (size <= 72 || (lines.length <= 3 && lines.every(l => ctx.measureText(l).width <= W - 144))) break; }
+    ctx.fillStyle = '#FFFFFF';
+    lines.forEach((l, i) => ctx.fillText(l, 72, 1610 - (lines.length - 1 - i) * size * 1.02));
+  }
+  ctx.restore();
 }
 
 // A stand-in "photo" so the layouts can be judged before choosing a real one.

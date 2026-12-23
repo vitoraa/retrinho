@@ -3,6 +3,7 @@
 
 const BPM = 108;
 const EIGHTH = 60 / BPM / 2;
+export const BAR = EIGHTH * 8;   // seconds; the chord changes on each bar
 // I–V–vi–IV, written as MIDI notes; each card gets its own key so a sequence of videos doesn't repeat.
 const CHORDS = [[60, 64, 67], [67, 71, 74], [69, 72, 76], [65, 69, 72]];
 const PATTERN = [0, 2, 1, 2, 0, 2, 1, 3];            // 3 = root an octave up

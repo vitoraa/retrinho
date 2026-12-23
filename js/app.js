@@ -1,15 +1,16 @@
-import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=24';
-import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE } from './cards.js?v=24';
-import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=24';
-import { drawFrame, cardDuration, cardStill, cardHits } from './anim.js?v=24';
-import { musicTrack, renderMusic } from './music.js?v=24';
-import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=24';
-import { zipStore } from './zip.js?v=24';
-import { PURCHASE, selling } from './config.js?v=24';
-import { load, save, drop as forget, draftKey, loadDrafts, newPass, passValid, daysLeft, draftExpired } from './store.js?v=24';
-import { SITE } from './caderneta.js?v=24';
-import { track, flagOn, CAPA, MARK } from './track.js?v=24';
-import { startBackground } from './capa.js?v=24';
+import { ageDays, defaultsFor, computeMetrics, PHASES, HABITS as HABIT_KEYS, phaseOf, phaseValue, band } from './metrics.js?v=25';
+import { buildCards, caption, periodTitle, headline, topStats, ageText, MILESTONES, msLabel, compact, fmt, PALETTE } from './cards.js?v=25';
+import { renderCard, renderSummary, fontsReady, drawIcon } from './render.js?v=25';
+import { drawFrame, drawOpening, cardDuration, cardStill, cardHits } from './anim.js?v=25';
+import { timeline, indexAt, cardTime, FADE, MORPH, MIN_CARDS, maxCards } from './film.js?v=25';
+import { musicTrack, renderMusic } from './music.js?v=25';
+import { fastConfig, encodeMp4, plainMp4 } from './video.js?v=25';
+import { zipStore } from './zip.js?v=25';
+import { PURCHASE, selling } from './config.js?v=25';
+import { load, save, drop as forget, draftKey, loadDrafts, newPass, passValid, daysLeft, draftExpired } from './store.js?v=25';
+import { SITE } from './caderneta.js?v=25';
+import { track, flagOn, CAPA, MARK } from './track.js?v=25';
+import { startBackground } from './capa.js?v=25';
 
 {
 const $ = (id) => document.getElementById(id);
@@ -477,7 +478,7 @@ async function make({ quick = false, line = '', keep = true } = {}) {
   const inp = fullInput();
   const metrics = computeMetrics(inp);
   if (built) for (const f of ['story', 'feed']) (built.urls[f] || []).forEach(URL.revokeObjectURL);
-  built = { metrics, cards: buildCards(metrics, inp), title: periodTitle(metrics.days, inp.year), headline: headline(metrics, inp), urls: {}, blobs: {}, videos: [] };
+  built = { metrics, cards: buildCards(metrics, inp), title: periodTitle(metrics.days, inp.year), headline: headline(metrics, inp), urls: {}, blobs: {}, videos: [], who: appTitle(metrics, inp), chosen: null };
   const stopLoader = loader(inp, metrics, line);
   await fontsReady();
   await Promise.all([renderAll(format), new Promise(r => setTimeout(r, quick === true ? 600 : 3400))]);
@@ -895,10 +896,10 @@ async function recordCard(i, onProgress) {
   });
 }
 // ---------- One video with the best cards ----------
-const SEG = 4.5, FADE = .35;
 const PERSONAL = ['quote', 'firstword', 'hit', 'music', 'preemie', 'breastfeed', 'firsts', 'toddle', 'vocab'];
 const FILLER = ['diaper', 'diapercost', 'heart', 'growth', 'sleep', 'kcal', 'born', 'evo', 'age'];
-function retroPicks() {
+// Our selection, in the order of the booklet; the parent can change it before the video is made (pickSheet).
+function suggested() {
   const cards = built.cards, at = (id) => cards.findIndex(c => c.id === id);
   const picks = [0];
   const add = (i) => { if (i >= 0 && !picks.includes(i) && cards[i].id !== 'cta') picks.push(i); };
@@ -908,38 +909,94 @@ function retroPicks() {
   const max = PAY ? 6 : 5;
   for (const id of PERSONAL) { if (picks.length >= max) break; add(at(id)); }
   for (const id of FILLER) { if (picks.length >= max) break; add(at(id)); }
-  const body = picks.slice(1).sort((a, b) => a - b);
-  const cta = PAY ? -1 : at('cta');   // someone who pays gets the child until the end, not our invite
-  return [0, ...body, ...(cta > 0 ? [cta] : [])];
+  return picks.sort((a, b) => a - b);
+}
+const inviteAt = () => PAY ? -1 : built.cards.findIndex(c => c.id === 'cta');   // someone who pays gets the child until the end, not our invite
+// What plays and when. Cards here always use the plain layout: the film has its own opening.
+function filmPlan(cards = built.chosen || suggested()) {
+  const inv = inviteAt(), photo = photoFor(cards[0]);
+  return { picks: inv > 0 ? [...cards, inv] : cards, photo, tl: timeline(cards.length, { opening: !!photo, invite: inv > 0 }) };
+}
+const secsOf = (n) => Math.round(timeline(n, { opening: usable().length > 0, invite: inviteAt() > 0 }).total);
+function drawFilmCard(x, b, plan, j, lt) {
+  const i = plan.picks[j], card = b.cards[i], { starts, total } = plan.tl;
+  const still = cardStill(card, 'polaroid');
+  const local = cardTime(lt, (starts[j + 1] ?? total) - starts[j], still, cardDuration(card, 'polaroid') + .4);
+  x.save(); drawFrame(x, card, local, b.title, { ...plan.opts[j], layout: 'polaroid' }); x.restore();
+}
+function drawFilm(x, t, b, plan) {
+  plan.opts ||= plan.picks.map(frameOpts);
+  const { tl } = plan, j = indexAt(tl, t), lt = t - tl.starts[j];
+  if (lt >= 0) { drawFilmCard(x, b, plan, j, j === 0 && tl.opening ? lt + MORPH : lt); return j; }
+  const k = 1 + lt / MORPH;   // the photo lands exactly when the first card's time starts
+  if (k > 0) drawFilmCard(x, b, plan, 0, lt + MORPH);
+  drawOpening(x, b.cards[plan.picks[0]], plan.photo, b.who, t, Math.max(0, k), Math.max(0, lt + MORPH));
+  return -1;
 }
 let oneBusy = false;
 async function recordRetro(onProgress) {
   if (built.retroVideo) return built.retroVideo;
-  const b = built, picks = retroPicks();
+  const b = built, plan = filmPlan(), { tl } = plan;
   const [canvas, ctx] = videoCanvas(), [nc, nctx] = videoCanvas();
-  // each card plays its own animation a bit faster, so it reaches its final frame and holds it
-  const local = (i, t) => Math.min(stillOf(i), Math.max(0, t) * stillOf(i) / (SEG - .8));
-  const drawAt = (x, j, t) => { x.save(); drawFrame(x, b.cards[picks[j]], local(picks[j], t), b.title, frameOpts(picks[j])); x.restore(); };
   let nextReady = -1;
   return b.retroVideo = await makeVideo({
-    canvas, duration: picks.length * SEG + .4, onProgress,
+    canvas, duration: tl.total, onProgress,
     draw: (t) => {
-      const j = Math.min(picks.length - 1, Math.floor(t / SEG)), lt = t - j * SEG;
-      drawAt(ctx, j, lt);
-      const fadeIn = lt - (SEG - FADE);
-      if (j < picks.length - 1 && fadeIn > 0) {
-        if (nextReady !== j + 1) { drawAt(nctx, j + 1, 0); nextReady = j + 1; }
+      const j = drawFilm(ctx, t, b, plan);
+      const fadeIn = j < 0 || j === tl.starts.length - 1 ? 0 : t - (tl.starts[j + 1] - FADE);
+      if (fadeIn > 0) {
+        if (nextReady !== j + 1) { drawFilmCard(nctx, b, plan, j + 1, 0); nextReady = j + 1; }
         ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = Math.min(1, fadeIn / FADE); ctx.drawImage(nc, 0, 0); ctx.restore();
       }
     },
     // one continuous track for the whole video, a chime on each new card
-    score: { seed: 'retro-' + b.title, hits: picks.slice(1).map((_, j) => (j + 1) * SEG) }
+    score: { seed: 'retro-' + b.title, hits: tl.hits }
   });
 }
-$('oneVid').onclick = async () => {
+// ---------- Choosing the cards of the video ----------
+let picked = new Set();
+function drawPick() {
+  const n = picked.size, max = maxCards(inviteAt() > 0);
+  for (const b of $('pickGrid').children) b.setAttribute('aria-pressed', picked.has(+b.dataset.i));
+  $('pickCount').textContent = n < MIN_CARDS ? `Escolha pelo menos ${MIN_CARDS} cards` : `${n} cards, ${secsOf(n)} segundos${n >= max ? ' (o máximo)' : ''}`;
+  $('pickGo').disabled = n < MIN_CARDS;
+}
+function openPick() {
+  picked = new Set(built.chosen || suggested());
+  const inv = built.cards.findIndex(c => c.id === 'cta');
+  $('pickGrid').innerHTML = built.cards.map((c, i) => i === inv ? '' : `<button data-i="${i}" aria-label="${esc(cardLabel(i))}"><img src="${built.urls.story[i]}" alt=""></button>`).join('');
+  $('pickSub').textContent = `Já marcamos os nossos preferidos. Toque pra tirar ou pôr.${inviteAt() > 0 ? ' O convite entra no fim.' : ''}`;
+  drawPick();
+  openDlg('pickSheet', 'pickGo');
+  $('pickSheet').firstElementChild.scrollTop = 0;
+}
+const closePick = () => closeDlg('pickSheet');
+$('pickClose').onclick = closePick;
+$('pickSheet').addEventListener('click', (e) => { if (e.target === $('pickSheet')) closePick(); });
+$('pickGrid').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = +b.dataset.i, max = maxCards(inviteAt() > 0);
+  if (picked.has(i)) picked.delete(i);
+  else if (picked.size >= max) { toast(`Cabem até ${max} cards. Tire um pra pôr outro.`); return; }
+  else picked.add(i);
+  drawPick();
+});
+$('pickGo').onclick = () => {
+  const now = [...picked].sort((a, b) => a - b), same = built.retroVideo && String(now) === String(built.chosen || suggested());
+  built.chosen = now;
+  if (!same) built.retroVideo = null;
+  closePick();
+  same ? openSheet(RETRO) : makeRetro();
+};
+$('rePick').onclick = () => { closeSheet(); openPick(); };
+$('oneVid').onclick = () => {
   if (oneBusy) return;
   if (!unlocked()) { openBuy(); return; }
   if (built.retroVideo) { openSheet(RETRO); return; }
+  openPick();
+};
+async function makeRetro() {
+  if (oneBusy) return;
   wakeAudio();   // inside the tap, or the browser keeps the audio off
   warnInApp();
   oneBusy = true; $('oneVid').disabled = true;
@@ -952,7 +1009,7 @@ $('oneVid').onclick = async () => {
     toast(inApp() ? IN_APP_MSG : 'Não deu pra gravar o vídeo neste aparelho. As imagens continuam disponíveis.', 5000);
     $('oneVid').textContent = vidLabel();
   } finally { oneBusy = false; $('oneVid').disabled = false; }
-};
+}
 const videoExt = (b) => b.type.includes('mp4') ? 'mp4' : 'webm';
 const webmNote = 'Este navegador só grava vídeo em WebM, que o WhatsApp e o Instagram às vezes recusam. Se não subir, use a imagem.';
 
@@ -1032,12 +1089,12 @@ function drawResume(drafts) {
 
 // ---------- The purchase itself (only runs when PAY) ----------
 // The preview is the real video, drawn live, with a mark across it. It stops after a few seconds and starts over.
-const PV_SECS = 10, RETRO_FILM = 'retro';
+const PV_SECS = 13, RETRO_FILM = 'retro';
 let pvRaf = 0, pvStart = 0, pvAudio = null, pvBuf = null;
-function drawPreview(x, t, picks) {
-  const j = Math.min(picks.length - 1, Math.floor(t / SEG)), i = picks[j], lt = t - j * SEG;
+const pvPlan = () => typeof want === 'number' ? { picks: [want], photo: null, tl: timeline(1) } : filmPlan();
+function drawPreview(x, t, plan) {
   x.save(); x.setTransform(.5, 0, 0, .5, 0, 0);
-  drawFrame(x, built.cards[i], Math.min(stillOf(i), lt * stillOf(i) / (SEG - .8)), built.title, frameOpts(i));
+  drawFilm(x, t, built, plan);
   x.restore();
   x.save(); x.translate(270, 480); x.rotate(-.42); x.textAlign = 'center'; x.font = '800 58px Archivo, sans-serif';
   x.lineWidth = 5; x.strokeStyle = 'rgba(13,33,52,.35)'; x.fillStyle = 'rgba(255,255,255,.62)';
@@ -1045,14 +1102,14 @@ function drawPreview(x, t, picks) {
   x.restore();
 }
 function playPreview() {
-  const x = $('pvCv').getContext('2d'), picks = typeof want === 'number' ? [want] : retroPicks(), end = Math.min(PV_SECS, picks.length * SEG);
+  const x = $('pvCv').getContext('2d'), plan = pvPlan(), end = Math.min(PV_SECS, plan.tl.total);
   pvStart = performance.now();
   const tick = () => {
     const t = ((performance.now() - pvStart) / 1000) % end;
-    drawPreview(x, t, picks);
+    drawPreview(x, t, plan);
     pvRaf = requestAnimationFrame(tick);
   };
-  drawPreview(x, 0, picks);
+  drawPreview(x, 0, plan);
   cancelAnimationFrame(pvRaf); pvRaf = requestAnimationFrame(tick);
 }
 function stopPreviewSound() { try { pvAudio?.stop(); } catch {} pvAudio = null; $('pvHint').textContent = 'toque pra ouvir'; }
@@ -1060,7 +1117,7 @@ $('pv').onclick = async () => {
   if (pvAudio) { stopPreviewSound(); return; }
   wakeAudio(); if (!audioCtx) return;
   try {
-    pvBuf ||= await renderMusic({ seed: 'retro-' + built.title, hits: [SEG, 2 * SEG], duration: PV_SECS });
+    pvBuf ||= await renderMusic({ seed: 'retro-' + built.title, hits: pvPlan().tl.hits, duration: PV_SECS });
     if (!$('buySheet').classList.contains('on')) return;
     pvAudio = audioCtx.createBufferSource(); pvAudio.buffer = pvBuf; pvAudio.loop = true; pvAudio.connect(audioCtx.destination);
     pvStart = performance.now(); pvAudio.start(); $('pvHint').textContent = 'som ligado';
@@ -1070,9 +1127,9 @@ let want = RETRO_FILM;   // what the parent tapped: the film, 'bulk', or a card'
 function openBuy(from = RETRO_FILM) {
   want = from;
   stopTimer();
-  const nv = retroPicks().length, secs = Math.round(nv * SEG), own = built.cards.filter(c => c.id !== 'cta').length;
+  const nv = suggested().length, secs = secsOf(nv), own = built.cards.filter(c => c.id !== 'cta').length;
   $('buyT').textContent = `O vídeo ${dela()}`;
-  $('gets').innerHTML = [`Vídeo da retro com os ${nv} melhores momentos e música (${secs} segundos)`, `Mais um vídeo animado de cada uma das ${own} imagens`,
+  $('gets').innerHTML = [`Vídeo da retro com música, ${secs} segundos: ${nv} cards que a gente sugere, ou os que você escolher`, `Mais um vídeo animado de cada uma das ${own} imagens`,
     'Trocou as fotos? Refaça quantas vezes quiser por 30 dias, neste aparelho', 'Vale pra todos os seus filhos: pague uma vez só'].map(t => `<li>${t}</li>`).join('');
   $('buyHint').textContent = inApp() ? 'Antes de pagar, abra no Safari ou Chrome (⋯ → Abrir no navegador). Aqui dentro o vídeo não salva.' : '';
   $('buyGo').disabled = inApp();
@@ -1091,7 +1148,7 @@ $('editPhotos').onclick = () => show('s-photos');
 $('buySheet').addEventListener('click', (e) => { if (e.target === $('buySheet')) closeBuy(); });
 // Never charge for something this phone can't make: a one-second video has to work first.
 async function videoWorks() {
-  const [canvas, ctx] = videoCanvas(), i = retroPicks()[0];
+  const [canvas, ctx] = videoCanvas(), i = suggested()[0];
   const b = await makeVideo({ canvas, duration: 1, onProgress: () => {}, draw: (t) => drawFrame(ctx, built.cards[i], t, built.title, frameOpts(i)), score: { seed: 'teste', hits: [] } });
   return b.size > 1000;
 }
@@ -1262,6 +1319,7 @@ function sheetButtons() {
   $('doShare').textContent = sheetVideo ? 'Compartilhar vídeo' : 'Compartilhar';
   $('doSave').hidden = !(downloads || topLevel);
   $('doSave').textContent = sheetVideo ? 'Salvar vídeo' : 'Salvar imagem';
+  $('rePick').hidden = sheetI !== RETRO;
   $('doVideo').hidden = !!sheetVideo || sheetI === RETRO || !animated(sheetI) || !videoType();
   $('doWa').textContent = canShare ? 'Enviar no WhatsApp' : sheetVideo ? 'Mandar só o texto no WhatsApp' : 'Mandar no WhatsApp (com o link)';
   $('sheetHint').textContent = sheetVideo
@@ -1304,7 +1362,7 @@ function closeSheet() {
 }
 
 // ---------- Dialogs: focus stays inside while open and goes back to the opener on close ----------
-const DIALOGS = ['sheet', 'bulkSheet', 'confirmSheet', 'buySheet'];
+const DIALOGS = ['sheet', 'bulkSheet', 'confirmSheet', 'buySheet', 'pickSheet'];
 const openers = {};
 const openDialog = () => DIALOGS.map($).find(d => d?.classList.contains('on')) || null;
 function openDlg(id, focusId) {
@@ -1340,6 +1398,7 @@ addEventListener('keydown', (e) => {
   else if ($('sheet').classList.contains('on')) closeSheet();
   else if ($('confirmSheet').classList.contains('on')) closeConfirm();
   else if ($('buySheet')?.classList.contains('on')) closeBuy();
+  else if ($('pickSheet').classList.contains('on')) closePick();
 });
 $('doVideo').onclick = async () => {
   if (busy) return;
